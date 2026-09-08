@@ -1,0 +1,297 @@
+@import 'tailwindcss';
+
+/* ============================================================================
+   ArenaFlow — sistema visual "Noturno"
+   Escuro nativo. Azul elétrico só para ação e estado, ciano reservado para luz.
+   Todos os pares texto/fundo verificados: corpo >= 4.5:1, texto principal >= 7:1.
+   ========================================================================== */
+
+@theme {
+  /* ---- superfícies ---- */
+  --color-void: oklch(0.135 0.008 262); /* faixas de marca, rodapé */
+  --color-bg: oklch(0.155 0.008 262); /* fundo padrão */
+  --color-surface: oklch(0.205 0.01 262); /* cartões, painéis */
+  --color-surface-2: oklch(0.255 0.012 262); /* elevado, hover, barras */
+
+  /* ---- hairlines ---- */
+  --color-hair: oklch(1 0 0 / 0.1);
+  --color-hair-2: oklch(1 0 0 / 0.16);
+
+  /* ---- texto ---- */
+  --color-ink: oklch(0.968 0.004 262); /* 17.8:1 sobre bg */
+  --color-ink-2: oklch(0.735 0.012 262); /* 8.3:1  — corpo secundário */
+  --color-ink-3: oklch(0.61 0.012 262); /* 5.2:1  — legendas, placeholder */
+
+  /* ---- marca ---- */
+  --color-brand: oklch(0.52 0.152 252); /* ação, seleção  (branco 5.5:1) */
+  --color-brand-hi: oklch(0.64 0.15 252); /* hover, foco */
+  --color-brand-soft: oklch(0.29 0.055 252); /* tinta de fundo */
+  --color-brand-ink: oklch(0.82 0.09 252); /* texto sobre brand-soft */
+  --color-accent: oklch(0.85 0.13 196); /* a luz do refletor */
+
+  /* ---- semânticos ---- */
+  --color-ok: oklch(0.72 0.14 165);
+  --color-ok-soft: oklch(0.29 0.05 165);
+  --color-ok-ink: oklch(0.84 0.11 165);
+  --color-warn: oklch(0.8 0.13 85);
+  --color-warn-soft: oklch(0.3 0.055 75);
+  --color-warn-ink: oklch(0.86 0.115 85);
+  --color-danger: oklch(0.68 0.16 25);
+  --color-danger-soft: oklch(0.3 0.06 25);
+  --color-danger-ink: oklch(0.83 0.11 25);
+
+  /* ---- tipografia ---- */
+  --font-sans:
+    Archivo, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* ---- raios ---- */
+  --radius-xs: 8px;
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 20px;
+  --radius-xl: 28px;
+
+  /* ---- movimento ---- */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---- camadas ---- */
+  --z-sticky: 30;
+  --z-backdrop: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+  }
+
+  html {
+    scroll-behavior: smooth;
+    /* compensa o header fixo ao pular por âncora */
+    scroll-padding-top: 84px;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-stretch: 100%;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    letter-spacing: -0.032em;
+    line-height: 1.06;
+    font-stretch: 112%;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* foco visível e consistente em toda a aplicação */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-hi);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: oklch(1 0 0);
+  }
+
+  /* barra de rolagem discreta, sem reinventar o controle */
+  * {
+    scrollbar-color: var(--color-surface-2) transparent;
+  }
+}
+
+@layer components {
+  /* Título de display: a largura estendida do Archivo é o que dá cara de placar */
+  .display {
+    font-stretch: 122%;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+  }
+
+  .display-sm {
+    font-stretch: 118%;
+    font-weight: 800;
+    letter-spacing: -0.038em;
+    line-height: 1.04;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Modal ------------------------------------------------------------
+     Usa <dialog> nativo: foco preso, Esc fecha e top-layer de graça — nada de
+     reinventar o controle. No celular vira folha que sobe de baixo. */
+  .modal {
+    margin: auto;
+    width: min(520px, calc(100vw - 24px));
+    max-height: min(86dvh, 720px);
+    padding: 0;
+    border: 1px solid var(--color-hair);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    overflow: hidden;
+    box-shadow:
+      0 1px 2px oklch(0 0 0 / 0.5),
+      0 40px 80px -30px oklch(0 0 0 / 0.9);
+  }
+
+  .modal::backdrop {
+    background: oklch(0.1 0.006 262 / 0.72);
+    backdrop-filter: blur(3px);
+  }
+
+  .modal[open] {
+    animation: modal-in 0.28s var(--ease-out-quint);
+  }
+  .modal[open]::backdrop {
+    animation: fade 0.24s var(--ease-out-quint);
+  }
+
+  @media (max-width: 639px) {
+    .modal {
+      width: 100vw;
+      margin: auto auto 0;
+      max-height: 92dvh;
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      border-bottom: 0;
+    }
+    .modal[open] {
+      animation: sheet-in 0.32s var(--ease-out-quint);
+    }
+  }
+
+  /* Grão sobre superfícies escuras — tira o "chapado" do preto puro */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--grain);
+    opacity: 0.22;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+}
+
+@layer utilities {
+  /* Luz ambiente atrás dos títulos — o material que define a direção Noturno */
+  .glow-brand {
+    background: radial-gradient(
+      60% 100% at 50% 0%,
+      var(--color-brand) 0%,
+      transparent 70%
+    );
+  }
+
+  .animate-rise {
+    animation: rise 0.75s var(--ease-out-quint) both;
+  }
+  .animate-fade {
+    animation: fade 0.6s var(--ease-out-quint) both;
+  }
+  .animate-breathe {
+    animation: breathe 14s var(--ease-out-quint) infinite alternate;
+  }
+  .animate-shimmer {
+    animation: shimmer 1.4s linear infinite;
+  }
+  .animate-spin-slow {
+    animation: spin 0.9s linear infinite;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.3;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 0.52;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -140% 0;
+  }
+  to {
+    background-position: 240% 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,206 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, ShieldCheck, Volleyball } from 'lucide-react'
+import { Button } from '@/ui/Button'
+import { Logo } from '@/ui/Logo'
+import { cn } from '@/lib/cn'
+import { toast } from '@/store/toast'
+import { useArena } from '@/store/arena'
+import type { Papel } from '@/domain/tipos'
+import { ADMIN_DEMO, ESTABELECIMENTO, JOGADOR_DEMO } from '@/mock/seed'
+import { fotos, img } from '@/landing/data'
+
+const perfis: {
+  papel: Papel
+  titulo: string
+  descricao: string
+  icone: typeof Volleyball
+  destino: string
+}[] = [
+  {
+    papel: 'jogador',
+    titulo: 'Jogador',
+    descricao: 'Reserva horário, paga no PIX e acompanha o plano mensal.',
+    icone: Volleyball,
+    destino: '/app/reservar',
+  },
+  {
+    papel: 'admin',
+    titulo: 'Dono da quadra',
+    descricao: 'Agenda, mensalistas, solicitações e o financeiro do mês.',
+    icone: ShieldCheck,
+    destino: '/app/admin',
+  },
+]
+
+export function Login() {
+  const navegar = useNavigate()
+  const entrar = useArena((s) => s.entrar)
+  const usuario = useArena((s) => s.usuario)
+
+  const [papel, setPapel] = useState<Papel>('jogador')
+  const [nome, setNome] = useState('')
+  const [entrando, setEntrando] = useState(false)
+
+  const perfil = perfis.find((p) => p.papel === papel)!
+  const sugestao = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
+
+  useEffect(() => {
+    document.title = 'Entrar · ArenaFlow'
+  }, [])
+
+  // Já autenticado: manda direto para a área certa.
+  useEffect(() => {
+    if (usuario) {
+      navegar(usuario.papel === 'admin' ? '/app/admin' : '/app/reservar', {
+        replace: true,
+      })
+    }
+  }, [usuario, navegar])
+
+  async function acessar(ev: FormEvent) {
+    ev.preventDefault()
+    setEntrando(true)
+    const u = await entrar(nome, papel)
+    toast.ok(
+      `Bem-vindo, ${u.nome.split(' ')[0]}`,
+      papel === 'admin'
+        ? `Painel da ${ESTABELECIMENTO.nome}.`
+        : 'Escolha a quadra e o horário para começar.',
+    )
+    navegar(perfil.destino, { replace: true })
+  }
+
+  return (
+    <main className="grain relative grid min-h-dvh place-items-center overflow-hidden bg-void px-5 py-10">
+      <div aria-hidden className="absolute inset-0">
+        <img
+          src={img(fotos.hero, 1400)}
+          alt=""
+          className="size-full object-cover opacity-45"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-void/85 via-void/92 to-void" />
+        <div className="absolute inset-x-0 top-0 h-[440px] glow-brand animate-breathe opacity-35" />
+      </div>
+
+      <div className="relative w-full max-w-[440px]">
+        <div className="flex flex-col items-center text-center">
+          <Logo markClassName="size-9" className="gap-3" />
+          <p className="mt-4 text-[14.5px] leading-snug text-ink-2">
+            Agenda da <span className="text-ink">{ESTABELECIMENTO.nome}</span>
+          </p>
+          <p className="mt-1 text-[13px] text-ink-3">{ESTABELECIMENTO.cidade}</p>
+        </div>
+
+        <form
+          onSubmit={acessar}
+          className="mt-8 rounded-xl border border-hair bg-surface/85 p-6 backdrop-blur-xl sm:p-7"
+        >
+          <fieldset>
+            <legend className="text-[13px] font-semibold text-ink-2">
+              Entrar como
+            </legend>
+            <div role="radiogroup" className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              {perfis.map((p) => {
+                const ativo = p.papel === papel
+                return (
+                  <button
+                    key={p.papel}
+                    type="button"
+                    role="radio"
+                    aria-checked={ativo}
+                    onClick={() => setPapel(p.papel)}
+                    className={cn(
+                      'cursor-pointer rounded-m border p-4 text-left transition-all duration-200 ease-out-quint',
+                      ativo
+                        ? 'border-brand bg-brand-soft'
+                        : 'border-hair bg-transparent hover:border-hair-2 hover:bg-white/4',
+                    )}
+                  >
+                    <p.icone
+                      aria-hidden
+                      strokeWidth={1.7}
+                      className={cn(
+                        'size-5 transition-colors',
+                        ativo ? 'text-brand-ink' : 'text-ink-3',
+                      )}
+                    />
+                    <span
+                      className={cn(
+                        'mt-3 block text-[15px] font-bold tracking-[-0.02em]',
+                        ativo ? 'text-ink' : 'text-ink-2',
+                      )}
+                    >
+                      {p.titulo}
+                    </span>
+                    <span className="mt-1 block text-[12.5px] leading-snug text-ink-3">
+                      {p.descricao}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <div className="mt-6">
+            <label
+              htmlFor="identificacao"
+              className="block text-[13px] font-semibold text-ink-2"
+            >
+              Seu nome ou WhatsApp
+            </label>
+            <input
+              id="identificacao"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder={sugestao.nome}
+              autoComplete="name"
+              className="mt-2 w-full rounded-m border border-hair bg-bg px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-200 focus:border-brand-hi focus:ring-3 focus:ring-brand/25 focus:outline-none"
+            />
+            <p className="mt-2 text-[12.5px] leading-relaxed text-ink-3">
+              Deixe em branco para entrar como{' '}
+              <span className="text-ink-2">{sugestao.nome}</span>, o perfil de
+              teste já preenchido com dados.
+            </p>
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            block
+            loading={entrando}
+            className="mt-7"
+            iconRight={
+              entrando ? undefined : <ArrowRight aria-hidden className="size-4" />
+            }
+          >
+            {entrando ? 'Entrando…' : `Entrar como ${perfil.titulo.toLowerCase()}`}
+          </Button>
+
+          <p className="mt-4 text-center text-[12px] leading-relaxed text-ink-3">
+            Demonstração sem senha. Os dados são simulados e voltam ao estado
+            original quando a página é recarregada.
+          </p>
+        </form>
+
+        <div className="mt-6 flex flex-col items-center gap-2 text-center">
+          <Link to="/">
+            <Button
+              variant="quiet"
+              size="sm"
+              icon={<ArrowLeft aria-hidden className="size-4" />}
+            >
+              Voltar para o site
+            </Button>
+          </Link>
+          <Link
+            to="/reservar"
+            className="text-[12.5px] text-ink-3 underline underline-offset-2 transition-colors hover:text-ink-2"
+          >
+            Simular o link público de reserva (sem login)
+          </Link>
+        </div>
+      </div>
+    </main>
+  )
+}
