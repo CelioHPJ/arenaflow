@@ -183,8 +183,10 @@ export function DevModeSwitcher() {
         onClick={() => setAberto((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={aberto}
+        aria-label="Modo dev"
         className={cn(
-          'flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-dashed py-2 pr-2.5 pl-3',
+          // No celular, só o ícone: o selo inteiro cobria botões e listas.
+          'flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-dashed p-2.5 sm:py-2 sm:pr-2.5 sm:pl-3',
           'bg-surface/95 backdrop-blur-sm transition-colors duration-200 ease-out-quint',
           aberto
             ? 'border-ink-3 text-ink'
@@ -192,13 +194,13 @@ export function DevModeSwitcher() {
         )}
       >
         <Wrench aria-hidden strokeWidth={1.8} className="size-[15px] shrink-0" />
-        <span className="text-[11px] font-bold tracking-[0.09em] uppercase">
+        <span className="hidden text-[11px] font-bold tracking-[0.09em] uppercase sm:inline">
           Modo dev
         </span>
         <ChevronUp
           aria-hidden
           className={cn(
-            'size-3.5 shrink-0 text-ink-3 transition-transform duration-200 ease-out-quint',
+            'hidden size-3.5 shrink-0 text-ink-3 transition-transform duration-200 ease-out-quint sm:block',
             aberto && 'rotate-180',
           )}
         />

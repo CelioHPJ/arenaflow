@@ -22,8 +22,10 @@ export function LinhaReserva({
 
   return (
     <li
+      /* Celular: grade em três faixas — hora e valor, quadra, ação — para nada
+         disputar a largura. Do `sm` para cima, a linha única de sempre. */
       className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-3 bg-surface px-4 py-4 sm:px-5',
+        'grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 bg-surface px-4 py-4 sm:flex sm:flex-wrap sm:px-5',
         esmaecida && 'opacity-75',
       )}
     >
@@ -42,27 +44,27 @@ export function LinhaReserva({
         </p>
       </div>
 
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-[15px] font-bold tracking-[-0.02em] text-ink">
+      <div className="order-3 col-span-2 min-w-0 flex-1 sm:order-none">
+        <p className="flex flex-wrap items-center gap-1.5 text-[15px] font-bold tracking-[-0.02em] text-ink sm:flex-nowrap">
           {quadra?.nome}
           {cancelada && <Badge tom="neutro">Cancelada</Badge>}
         </p>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12.5px] text-ink-2">
           <MapPin aria-hidden className="size-3.5 shrink-0 text-ink-3" />
-          {quadra?.descricao}
+          <span className="min-w-0 truncate sm:contents">{quadra?.descricao}</span>
         </p>
       </div>
 
       <p
         className={cn(
-          'num text-[15px] font-bold tracking-[-0.02em]',
+          'num order-2 text-right text-[15px] font-bold tracking-[-0.02em] sm:order-none sm:text-left',
           cancelada ? 'text-ink-3 line-through' : 'text-ink',
         )}
       >
         {money(reserva.valor)}
       </p>
 
-      {acao}
+      {acao && <div className="order-4 col-span-2 sm:contents">{acao}</div>}
     </li>
   )
 }

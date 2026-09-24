@@ -115,12 +115,16 @@ export function Perfil() {
                 strokeWidth={1.6}
                 className="size-[18px] shrink-0 text-ink-3"
               />
-              <span className="w-[92px] shrink-0 text-[13px] text-ink-3">
-                {d.rotulo}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-ink">
-                {d.valor}
-              </span>
+              {/* Celular: rótulo em cima do valor, para o e-mail caber inteiro.
+                  No desktop o `contents` volta às duas colunas. */}
+              <div className="min-w-0 flex-1 sm:contents">
+                <span className="block text-[12px] text-ink-3 sm:w-[92px] sm:shrink-0 sm:text-[13px]">
+                  {d.rotulo}
+                </span>
+                <span className="block text-[14.5px] font-semibold [overflow-wrap:anywhere] text-ink sm:min-w-0 sm:flex-1 sm:truncate">
+                  {d.valor}
+                </span>
+              </div>
             </li>
           ))}
         </ul>
@@ -171,9 +175,9 @@ export function Perfil() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-1">
-                <p className="text-right">
-                  <span className="num block text-[19px] font-extrabold tracking-[-0.035em] text-ink">
+              <div className="flex w-full items-center justify-between gap-1 pl-8 sm:w-auto sm:items-start sm:justify-start sm:pl-0">
+                <p className="flex items-baseline gap-1.5 sm:block sm:text-right">
+                  <span className="num text-[19px] font-extrabold tracking-[-0.035em] text-ink sm:block">
                     {money(plano.valorMensal)}
                   </span>
                   <span className="text-[12px] text-ink-3">por mês</span>
@@ -210,7 +214,11 @@ export function Perfil() {
                       : 'em aberto neste mês'}
                   </span>
                 </p>
-                <Button size="sm" onClick={() => setPagando(true)}>
+                <Button
+                  size="sm"
+                  className="w-full sm:w-auto"
+                  onClick={() => setPagando(true)}
+                >
                   Pagar mensalidade
                 </Button>
               </div>

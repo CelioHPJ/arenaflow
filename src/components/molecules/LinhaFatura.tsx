@@ -18,8 +18,8 @@ function quando(dataIso: string) {
 export function LinhaFatura({ fatura }: { fatura: Fatura }) {
   const selo = selosFatura[fatura.status]
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-surface px-4 py-3.5 sm:px-5">
-      <div className="min-w-0 flex-1">
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 bg-surface px-4 py-3.5 sm:flex sm:flex-wrap sm:gap-y-2 sm:px-5">
+      <div className="row-span-2 min-w-0 flex-1">
         <p className="text-[14px] font-semibold text-ink">
           {mesPorExtensoRef(fatura.mes)}
         </p>
@@ -27,8 +27,12 @@ export function LinhaFatura({ fatura }: { fatura: Fatura }) {
           {fatura.pagoEm ? `Pago ${quando(fatura.pagoEm)}` : 'Ainda não pago'}
         </p>
       </div>
-      <p className="num text-[14.5px] font-bold text-ink">{money(fatura.valor)}</p>
-      <Badge tom={selo.tom}>{selo.rotulo}</Badge>
+      <p className="num text-right text-[14.5px] font-bold text-ink sm:text-left">
+        {money(fatura.valor)}
+      </p>
+      <Badge tom={selo.tom} className="justify-self-end">
+        {selo.rotulo}
+      </Badge>
     </li>
   )
 }

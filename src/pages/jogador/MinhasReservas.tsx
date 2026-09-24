@@ -11,6 +11,7 @@ import { Badge, type Tom } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { Modal } from '@/components/molecules/Modal'
 import { EstadoVazio } from '@/components/molecules/EstadoVazio'
+import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import {
   DIAS_SEMANA,
@@ -140,8 +141,8 @@ export function MinhasReservas() {
               </div>
 
               {plano && (
-                <p className="text-right">
-                  <span className="num block text-[19px] font-extrabold tracking-[-0.035em] text-ink">
+                <p className="flex items-baseline gap-1.5 pl-8 sm:block sm:pl-0 sm:text-right">
+                  <span className="num text-[19px] font-extrabold tracking-[-0.035em] text-ink sm:block">
                     {money(plano.valorMensal)}
                   </span>
                   <span className="text-[12px] text-ink-3">por mês</span>
@@ -152,14 +153,18 @@ export function MinhasReservas() {
             {plano && (
               <p className="flex items-start gap-2 border-t border-brand/25 px-5 py-3 text-[12.5px] leading-relaxed text-ink-2">
                 <Info aria-hidden className="mt-px size-4 shrink-0 text-ink-3" />
-                Pagamento da mensalidade e cancelamento do plano ficam no{' '}
-                <Link
-                  to="/app/perfil"
-                  className="font-semibold text-brand-ink underline underline-offset-2 hover:text-accent"
-                >
-                  seu perfil
-                </Link>
-                {'.'}
+                {/* No celular o texto corre junto com o link; no desktop o
+                    `contents` devolve a composição de antes. */}
+                <span className="sm:contents">
+                  Pagamento da mensalidade e cancelamento do plano ficam no{' '}
+                  <Link
+                    to="/app/perfil"
+                    className="font-semibold text-brand-ink underline underline-offset-2 hover:text-accent"
+                  >
+                    seu perfil
+                  </Link>
+                  {'.'}
+                </span>
               </p>
             )}
           </div>
@@ -239,7 +244,13 @@ export function MinhasReservas() {
                 reserva={r}
                 esmaecida
                 acao={
-                  <span className="text-[12px] text-ink-3">
+                  // No celular o selo "Cancelada" ao lado da quadra já diz isso.
+                  <span
+                    className={cn(
+                      'text-[12px] text-ink-3',
+                      r.status === 'cancelada' && 'hidden sm:inline',
+                    )}
+                  >
                     {r.status === 'cancelada' ? 'Cancelada' : 'Realizada'}
                   </span>
                 }
