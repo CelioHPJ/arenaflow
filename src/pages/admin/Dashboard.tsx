@@ -26,7 +26,6 @@ import {
   hh,
   hoje,
   iso,
-  jaPassou,
   somaDias,
 } from '@/domain/datas'
 import type { Reserva } from '@/domain/tipos'
@@ -52,7 +51,7 @@ const PERIODOS: { valor: Periodo; rotulo: string; dias: number }[] = [
 ]
 
 const ROTULO_DETALHE: Record<Periodo, string> = {
-  hoje: 'hoje, partidas já realizadas',
+  hoje: 'pagas hoje',
   semana: 'nos últimos 7 dias',
   mes: 'nos últimos 30 dias',
   '90d': 'nos últimos 90 dias',
@@ -85,7 +84,9 @@ function eixoReais(v: number) {
   return `R$ ${Math.round(v)}`
 }
 
-function bucketsFaturamento(periodo: Periodo, realizadas: Reserva[]) {
+/** Recebido por dia/semana: conta a data do pagamento (`criadaEm`), não a do
+ *  jogo. No "hoje" os blocos seguem a hora da partida, que é o que o dono lê. */
+function bucketsFaturamento(periodo: Periodo, pagas: Reserva[]) {
   if (periodo === 'hoje') {
     const blocos: [number, number][] = [
       [7, 9],
@@ -97,7 +98,7 @@ function bucketsFaturamento(periodo: Periodo, realizadas: Reserva[]) {
     ]
     return blocos.map(([ini, fim]) => ({
       label: hh(ini),
-      valor: realizadas
+      valor: pagas
         .filter((r) => r.hora >= ini && r.hora <= fim)
         .reduce((t, r) => t + r.valor, 0),
     }))
@@ -109,8 +110,8 @@ function bucketsFaturamento(periodo: Periodo, realizadas: Reserva[]) {
       const data = iso(dia)
       return {
         label: DIAS_SEMANA_CURTO[dia.getDay()],
-        valor: realizadas
-          .filter((r) => r.data === data)
+        valor: pagas
+          .filter((r) => r.criadaEm === data)
           .reduce((t, r) => t + r.valor, 0),
       }
     })
@@ -123,9 +124,9 @@ function bucketsFaturamento(periodo: Periodo, realizadas: Reserva[]) {
   for (let b = totalBuckets - 1; b >= 0; b--) {
     const fimOffset = -b * tamanhoBucket
     const inicioOffset = fimOffset - (tamanhoBucket - 1)
-    const valor = realizadas
+    const valor = pagas
       .filter((r) => {
-        const offset = diasAte(r.data)
+        const offset = diasAte(r.criadaEm)
         return offset >= inicioOffset && offset <= fimOffset
       })
       .reduce((t, r) => t + r.valor, 0)
@@ -140,20 +141,25 @@ function useVisaoGeral(estado: Arena, periodo: Periodo) {
     const inicioIso = iso(somaDias(hoje(), -dias))
     const hojeIso = iso(hoje())
 
+    /* O período é o de quando a reserva foi fechada, não o da partida: o PIX
+       pago agora para o jogo de sábado já é dinheiro no caixa hoje. */
     const todasNoPeriodo = estado.reservas.filter(
-      (r) => r.data >= inicioIso && r.data <= hojeIso,
+      (r) => r.criadaEm >= inicioIso && r.criadaEm <= hojeIso,
     )
     const validasNoPeriodo = todasNoPeriodo.filter(reservaVale)
-    const realizadas = validasNoPeriodo.filter((r) => jaPassou(r.data, r.hora))
+    // Mensalista paga pela fatura do mês, não por partida.
+    const pagas = validasNoPeriodo.filter(
+      (r) => r.origem !== 'mensalista' && r.status !== 'aguardando_pagamento',
+    )
 
     const ativas = estado.quadras.filter((q) => q.ativa)
     const abre = ativas.length ? Math.min(...ativas.map((q) => q.abre)) : 7
     const fecha = ativas.length ? Math.max(...ativas.map((q) => q.fecha)) : 22
 
     return {
-      faturamento: realizadas.reduce((t, r) => t + r.valor, 0),
+      faturamento: pagas.reduce((t, r) => t + r.valor, 0),
       totalReservas: validasNoPeriodo.length,
-      grafico: bucketsFaturamento(periodo, realizadas),
+      grafico: bucketsFaturamento(periodo, pagas),
       porQuadra: ativas.map((q) => ({
         label: q.nome,
         valor: validasNoPeriodo.filter((r) => r.quadraId === q.id).length,
