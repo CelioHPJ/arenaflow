@@ -68,14 +68,19 @@ interface ArenaState {
   sair: () => void
 
   /* ---- jogador ---- */
-  criarReserva: (p: {
+  /** Monta a reserva para a tela de pagamento, sem gravar: o horário só é
+   *  ocupado de verdade em `pagarReserva`, no "Já paguei". */
+  prepararReserva: (p: {
     quadraId: string
     data: string
     hora: number
     duracao: number
   }) => Reserva
+  /** Grava a reserva já confirmada. `false` quando alguém ocupou algum dos
+   *  horários enquanto o jogador pagava — aí nada é gravado. */
+  pagarReserva: (reserva: Reserva) => Promise<boolean>
+  /** Admin: confirma o pagamento de uma reserva que ficou pendente. */
   confirmarPagamento: (reservaId: string) => Promise<void>
-  descartarReserva: (reservaId: string) => void
   cancelarReserva: (reservaId: string) => Promise<void>
   solicitarMensalidade: (p: {
     quadraId: string
@@ -192,7 +197,7 @@ export const useArena = create<ArenaState>()(
 
       /* ------------------------------------------------------------ jogador --- */
 
-      criarReserva: ({ quadraId, data, hora, duracao }) => {
+      prepararReserva: ({ quadraId, data, hora, duracao }) => {
         const { usuario, quadras } = get()
         const quadra = quadras.find((q) => q.id === quadraId)!
         const reserva: Reserva = {
@@ -208,8 +213,20 @@ export const useArena = create<ArenaState>()(
           origem: 'app',
           criadaEm: iso(hoje()),
         }
-        set((s) => ({ reservas: [...s.reservas, reserva] }))
         return reserva
+      },
+
+      pagarReserva: async (reserva) => {
+        await espera(900)
+        const grade = slotsDoDia(get(), reserva.quadraId, reserva.data)
+        const livre = Array.from({ length: reserva.duracao }, (_, i) =>
+          grade.find((x) => x.hora === reserva.hora + i),
+        ).every((x) => x?.estado === 'livre')
+        if (!livre) return false
+        set((s) => ({
+          reservas: [...s.reservas, { ...reserva, status: 'confirmada' }],
+        }))
+        return true
       },
 
       confirmarPagamento: async (reservaId) => {
@@ -220,9 +237,6 @@ export const useArena = create<ArenaState>()(
           ),
         }))
       },
-
-      descartarReserva: (reservaId) =>
-        set((s) => ({ reservas: s.reservas.filter((r) => r.id !== reservaId) })),
 
       cancelarReserva: async (reservaId) => {
         await espera()

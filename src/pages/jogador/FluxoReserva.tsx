@@ -59,9 +59,8 @@ export function FluxoReserva() {
 
   const estado = useArena((s) => s)
   const usuario = estado.usuario
-  const criarReserva = useArena((s) => s.criarReserva)
-  const confirmarPagamento = useArena((s) => s.confirmarPagamento)
-  const descartarReserva = useArena((s) => s.descartarReserva)
+  const prepararReserva = useArena((s) => s.prepararReserva)
+  const pagarReserva = useArena((s) => s.pagarReserva)
   const identificar = useArena((s) => s.identificar)
 
   const quadra = quadraPorId(estado, quadraId)
@@ -124,7 +123,7 @@ export function FluxoReserva() {
 
   function finalizarReserva() {
     if (!escolhido || !quadra) return
-    const nova = criarReserva({
+    const nova = prepararReserva({
       quadraId: quadra.id,
       data: dia,
       hora: escolhido.hora,
@@ -136,7 +135,8 @@ export function FluxoReserva() {
 
   /** Quem já tem sessão vai direto para o pagamento — igual sempre foi.
    *  Quem chegou pelo link público ainda não tem conta: primeiro se
-   *  identifica com nome e WhatsApp, só então a reserva é criada. */
+   *  identifica com nome e WhatsApp, só então a reserva é montada. Em ambos
+   *  os casos, nada é gravado antes do "Já paguei". */
   function aoConfirmarHorario() {
     if (!escolhido) return
     if (usuario) finalizarReserva()
@@ -172,7 +172,16 @@ export function FluxoReserva() {
 
   async function pagar() {
     if (!reserva) return
-    await confirmarPagamento(reserva.id)
+    if (!(await pagarReserva(reserva))) {
+      setReserva(null)
+      setEscolhido(null)
+      setEtapa(null)
+      toast.warn(
+        'Esse horário acabou de ser reservado',
+        'Alguém confirmou antes de você. Escolha outro horário na grade.',
+      )
+      return
+    }
     setEtapa('sucesso')
     toast.ok(
       'Reserva confirmada',
@@ -182,15 +191,14 @@ export function FluxoReserva() {
     )
   }
 
-  /** Sair do pagamento sem pagar desfaz a reserva: o horário volta para a grade. */
+  /** Sair do pagamento sem pagar: como nada foi gravado, o horário segue livre. */
   function desistirDoPagamento() {
-    if (reserva) descartarReserva(reserva.id)
     setReserva(null)
     setEscolhido(null)
     setEtapa(null)
     toast.info(
       'Reserva não concluída',
-      'O horário voltou a ficar livre para outras pessoas.',
+      'Nada foi reservado — o horário continua livre.',
     )
   }
 

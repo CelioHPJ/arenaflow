@@ -1,7 +1,16 @@
 import { supabase } from '@/lib/supabase'
-import { hoje, iso } from '@/domain/datas'
-import { toast } from '@/store/toast'
-import { COLECOES, DADOS_INICIAIS, useArena, type Arena, type Colecao } from '@/store/arena'
+import { hh, hoje, iso, rotuloDia } from '@/domain/datas'
+import type { Reserva } from '@/domain/tipos'
+import { money } from '@/lib/format'
+import { useToast, toast } from '@/store/toast'
+import {
+  COLECOES,
+  DADOS_INICIAIS,
+  quadraPorId,
+  useArena,
+  type Arena,
+  type Colecao,
+} from '@/store/arena'
 
 /**
  * Ponte entre o store e o Supabase.
@@ -99,12 +108,31 @@ function ouvirRealtime() {
   const canal = supabase.channel('arena')
   for (const c of COLECOES) {
     canal.on('postgres_changes', { event: '*', schema: 'public', table: c }, (ev) => {
+      if (c === 'reservas' && ev.eventType === 'INSERT') avisarAdmin((ev.new as Linha).dados as Reserva)
       aplicandoRemoto = true
       useArena.setState((s) => ({ [c]: aplicar(s[c] as Item[], ev) }))
       aplicandoRemoto = false
     })
   }
   canal.subscribe()
+}
+
+/** O dono vê, no canto da tela, a reserva que o cliente acabou de pagar em
+ *  outro aparelho. O eco das próprias gravações já está no estado e é ignorado,
+ *  assim como a semeadura dos dados de exemplo (`r-demo-*`). */
+function avisarAdmin(r: Reserva) {
+  const s = useArena.getState()
+  if (s.usuario?.papel !== 'admin' || r.origem !== 'app') return
+  if (r.id.startsWith('r-demo-') || s.reservas.some((x) => x.id === r.id)) return
+
+  const quadra = quadraPorId(s, r.quadraId)?.nome ?? 'Quadra'
+  const fim = r.duracao > 1 ? `–${hh(r.hora + r.duracao)}` : ''
+  useToast.getState().push({
+    tone: 'ok',
+    title: `Nova reserva · ${r.jogadorNome}`,
+    description: `${quadra}, ${rotuloDia(r.data).toLowerCase()} às ${hh(r.hora)}${fim} · ${money(r.valor)}`,
+    duration: 9000,
+  })
 }
 
 function aplicar(
