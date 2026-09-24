@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 .vercel
 .env*
+
+# Skills de agente instaladas pela integração Supabase da Vercel
+.agents/
+.claude/skills/
+skills-lock.json
