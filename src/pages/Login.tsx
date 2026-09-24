@@ -233,8 +233,7 @@ export function Login() {
           </Button>
 
           <p className="mt-4 text-center text-[12px] leading-relaxed text-ink-3">
-            Demonstração sem senha. Os dados são simulados e voltam ao estado
-            original quando a página é recarregada.
+            Ambiente de demonstração, com dados de exemplo.
           </p>
         </form>
 

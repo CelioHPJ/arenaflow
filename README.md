@@ -70,8 +70,11 @@ src/
 
 ### Estado global
 
-`useArena` (Zustand) guarda tudo em memória: usuário logado, quadras, reservas,
-bloqueios, mensalistas e solicitações. As ações simulam ida ao servidor com um
+`useArena` (Zustand) guarda usuário logado, quadras, reservas, bloqueios,
+mensalistas, solicitações e clientes. O estado é salvo no `localStorage`
+(chave `arenaflow-demo`) para sobreviver a um F5, mas só vale no mesmo dia: os
+dados de exemplo são gerados em relação a hoje. O "Modo dev" tem um atalho para
+restaurar os dados de exemplo. As ações simulam ida ao servidor com um
 atraso curto, para os botões terem estado de carregamento de verdade.
 
 Leituras derivadas moram no mesmo arquivo como funções puras — `slotsDoDia`,

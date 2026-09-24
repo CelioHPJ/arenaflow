@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronUp, ShieldCheck, Volleyball, Wrench } from 'lucide-react'
+import {
+  Check,
+  ChevronUp,
+  RotateCcw,
+  ShieldCheck,
+  Volleyball,
+  Wrench,
+} from 'lucide-react'
 import type { Papel } from '@/domain/tipos'
 import { cn } from '@/lib/cn'
 import { useArena } from '@/store/arena'
@@ -33,6 +40,7 @@ export function DevModeSwitcher() {
   const navegar = useNavigate()
   const usuario = useArena((s) => s.usuario)
   const trocarPerfilDemo = useArena((s) => s.trocarPerfilDemo)
+  const restaurarDemo = useArena((s) => s.restaurarDemo)
   const [aberto, setAberto] = useState(false)
   const [pendente, setPendente] = useState<(typeof perfis)[number] | null>(null)
   const caixa = useRef<HTMLDivElement>(null)
@@ -152,6 +160,21 @@ export function DevModeSwitcher() {
               )
             })}
           </div>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setAberto(false)
+              restaurarDemo()
+              toast.info(
+                'Dados de exemplo restaurados',
+                'Reservas, planos e clientes voltaram ao início.',
+              )
+            }}
+            className="flex w-full cursor-pointer items-center gap-3 border-t border-hair bg-surface px-3.5 py-3 text-left text-[13px] font-medium text-ink-2 transition-colors duration-200 hover:bg-surface-2 hover:text-ink"
+          >
+            <RotateCcw aria-hidden strokeWidth={1.8} className="size-4 shrink-0" />
+            Restaurar dados de exemplo
+          </button>
         </div>
       )}
 

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import type {
   Bloqueio,
   EstadoSlot,
@@ -105,295 +106,342 @@ interface ArenaState {
   /* ---- modo demonstração (andaime; ver src/dev/flag.ts) ---- */
   /** Troca o perfil logado na hora, sem passar pelo login. */
   trocarPerfilDemo: (papel: Papel) => Usuario
+  /** Descarta o que foi feito na demonstração e volta aos dados de exemplo. */
+  restaurarDemo: () => void
 }
 
 let seq = 0
 const novoId = (p: string) => `${p}-${Date.now().toString(36)}-${++seq}`
 
-export const useArena = create<ArenaState>((set, get) => ({
-  carregando: true,
-  usuario: null,
-
+const DADOS_INICIAIS = {
   quadras: QUADRAS,
   reservas: RESERVAS,
   bloqueios: BLOQUEIOS,
   mensalistas: MENSALISTAS,
   solicitacoes: SOLICITACOES,
   clientes: CLIENTES_CADASTRADOS,
+}
 
-  /* ------------------------------------------------------------- sessão --- */
+type Salvo = Pick<ArenaState, 'usuario' | keyof typeof DADOS_INICIAIS> & {
+  salvoEm: string
+}
 
-  iniciar: async () => {
-    set({ carregando: true })
-    await espera(650)
-    set({ carregando: false })
-  },
+export const useArena = create<ArenaState>()(
+  persist(
+    (set, get) => ({
+      carregando: true,
+      usuario: null,
 
-  entrar: async (nome, papel) => {
-    await espera(750)
-    const base = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
-    const limpo = nome.trim()
-    const usuario: Usuario = limpo ? { ...base, nome: limpo } : base
-    set({ usuario })
-    return usuario
-  },
+      ...DADOS_INICIAIS,
 
-  identificar: async (nome, telefone) => {
-    await espera(600)
-    const existente = clientePorTelefone(get(), telefone)
-    if (existente) {
-      set({ usuario: existente })
-      return { usuario: existente, novo: false }
-    }
-    const novo: Usuario = {
-      id: novoId('u'),
-      nome: nome.trim(),
-      telefone: telefone.trim(),
-      email: '',
-      papel: 'jogador',
-    }
-    set((s) => ({ usuario: novo, clientes: [...s.clientes, novo] }))
-    return { usuario: novo, novo: true }
-  },
+      /* ------------------------------------------------------------- sessão --- */
 
-  entrarPorWhatsapp: async (telefone) => {
-    await espera(600)
-    const cliente = clientePorTelefone(get(), telefone)
-    if (cliente) set({ usuario: cliente })
-    return cliente ?? null
-  },
+      iniciar: async () => {
+        set({ carregando: true })
+        await espera(650)
+        set({ carregando: false })
+      },
 
-  sair: () => set({ usuario: null }),
+      entrar: async (nome, papel) => {
+        await espera(750)
+        const base = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
+        const limpo = nome.trim()
+        const usuario: Usuario = limpo ? { ...base, nome: limpo } : base
+        set({ usuario })
+        return usuario
+      },
 
-  /* ---- modo demonstração (andaime; ver src/dev/flag.ts) ---- */
-  // Sem `espera`: o atalho existe justamente para ser instantâneo.
-  trocarPerfilDemo: (papel) => {
-    const usuario = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
-    set({ usuario })
-    return usuario
-  },
+      identificar: async (nome, telefone) => {
+        await espera(600)
+        const existente = clientePorTelefone(get(), telefone)
+        if (existente) {
+          set({ usuario: existente })
+          return { usuario: existente, novo: false }
+        }
+        const novo: Usuario = {
+          id: novoId('u'),
+          nome: nome.trim(),
+          telefone: telefone.trim(),
+          email: '',
+          papel: 'jogador',
+        }
+        set((s) => ({ usuario: novo, clientes: [...s.clientes, novo] }))
+        return { usuario: novo, novo: true }
+      },
 
-  /* ------------------------------------------------------------ jogador --- */
+      entrarPorWhatsapp: async (telefone) => {
+        await espera(600)
+        const cliente = clientePorTelefone(get(), telefone)
+        if (cliente) set({ usuario: cliente })
+        return cliente ?? null
+      },
 
-  criarReserva: ({ quadraId, data, hora, duracao }) => {
-    const { usuario, quadras } = get()
-    const quadra = quadras.find((q) => q.id === quadraId)!
-    const reserva: Reserva = {
-      id: novoId('r'),
-      quadraId,
-      jogadorId: usuario?.id ?? 'u-visitante',
-      jogadorNome: usuario?.nome ?? 'Visitante',
-      data,
-      hora,
-      duracao,
-      valor: quadra.precoHora * duracao,
-      status: 'aguardando_pagamento',
-      origem: 'app',
-      criadaEm: iso(hoje()),
-    }
-    set((s) => ({ reservas: [...s.reservas, reserva] }))
-    return reserva
-  },
+      sair: () => set({ usuario: null }),
 
-  confirmarPagamento: async (reservaId) => {
-    await espera(900)
-    set((s) => ({
-      reservas: s.reservas.map((r) =>
-        r.id === reservaId ? { ...r, status: 'confirmada' } : r,
-      ),
-    }))
-  },
+      /* ---- modo demonstração (andaime; ver src/dev/flag.ts) ---- */
+      // Sem `espera`: o atalho existe justamente para ser instantâneo.
+      trocarPerfilDemo: (papel) => {
+        const usuario = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
+        set({ usuario })
+        return usuario
+      },
 
-  descartarReserva: (reservaId) =>
-    set((s) => ({ reservas: s.reservas.filter((r) => r.id !== reservaId) })),
+      restaurarDemo: () => set(DADOS_INICIAIS),
 
-  cancelarReserva: async (reservaId) => {
-    await espera()
-    set((s) => ({
-      reservas: s.reservas.map((r) =>
-        r.id === reservaId ? { ...r, status: 'cancelada' } : r,
-      ),
-    }))
-  },
+      /* ------------------------------------------------------------ jogador --- */
 
-  solicitarMensalidade: async ({ quadraId, diaSemana, hora }) => {
-    await espera()
-    const u = get().usuario
-    if (!u) return
-    const nova: Solicitacao = {
-      id: novoId('s'),
-      jogadorId: u.id,
-      jogadorNome: u.nome,
-      telefone: u.telefone,
-      quadraId,
-      diaSemana,
-      hora,
-      criadaEm: iso(hoje()),
-      status: 'pendente',
-    }
-    set((s) => ({ solicitacoes: [nova, ...s.solicitacoes] }))
-  },
-
-  pagarFatura: async (mensalistaId, faturaId) => {
-    await espera(900)
-    set((s) => ({
-      mensalistas: s.mensalistas.map((m) =>
-        m.id !== mensalistaId
-          ? m
-          : {
-              ...m,
-              status: 'ativo',
-              faturas: m.faturas.map((f) =>
-                f.id === faturaId
-                  ? { ...f, status: 'pago', pagoEm: iso(hoje()) }
-                  : f,
-              ),
-            },
-      ),
-    }))
-  },
-
-  cancelarPlano: async (mensalistaId) => {
-    await espera()
-    encerrar(set, get, mensalistaId)
-  },
-
-  /* -------------------------------------------------------------- admin --- */
-
-  aprovarSolicitacao: async (id) => {
-    await espera()
-    const s = get()
-    const pedido = s.solicitacoes.find((x) => x.id === id)
-    if (!pedido) return
-    const quadra = s.quadras.find((q) => q.id === pedido.quadraId)!
-
-    const novo: Mensalista = {
-      id: novoId('m'),
-      jogadorId: pedido.jogadorId,
-      jogadorNome: pedido.jogadorNome,
-      telefone: pedido.telefone,
-      quadraId: pedido.quadraId,
-      diaSemana: pedido.diaSemana,
-      hora: pedido.hora,
-      valorMensal: quadra.precoHora * 4,
-      status: 'ativo',
-      desde: iso(hoje()),
-      faturas: [
-        {
-          id: novoId('f'),
-          mes: mesRef(hoje()),
-          valor: quadra.precoHora * 4,
-          status: 'pendente',
-        },
-      ],
-    }
-
-    // O horário fixo passa a ocupar a agenda nas próximas 8 semanas.
-    const novasReservas: Reserva[] = []
-    let dia = proximoDiaSemana(hoje(), pedido.diaSemana)
-    for (let semana = 0; semana < 8; semana++) {
-      novasReservas.push({
-        id: novoId('rm'),
-        quadraId: pedido.quadraId,
-        jogadorId: pedido.jogadorId,
-        jogadorNome: pedido.jogadorNome,
-        data: iso(dia),
-        hora: pedido.hora,
-        duracao: 1,
-        valor: quadra.precoHora,
-        status: 'confirmada',
-        origem: 'mensalista',
-        criadaEm: iso(hoje()),
-      })
-      dia = somaDias(dia, 7)
-    }
-
-    set((st) => ({
-      solicitacoes: st.solicitacoes.map((x) =>
-        x.id === id ? { ...x, status: 'aprovada' } : x,
-      ),
-      mensalistas: [...st.mensalistas, novo],
-      reservas: [...st.reservas, ...novasReservas],
-    }))
-  },
-
-  recusarSolicitacao: async (id, motivo) => {
-    await espera()
-    set((s) => ({
-      solicitacoes: s.solicitacoes.map((x) =>
-        x.id === id
-          ? { ...x, status: 'recusada', motivoRecusa: motivo?.trim() || undefined }
-          : x,
-      ),
-    }))
-  },
-
-  criarReservaManual: async ({ quadraId, data, hora, jogadorNome }) => {
-    await espera()
-    const quadra = get().quadras.find((q) => q.id === quadraId)!
-    set((s) => ({
-      reservas: [
-        ...s.reservas,
-        {
+      criarReserva: ({ quadraId, data, hora, duracao }) => {
+        const { usuario, quadras } = get()
+        const quadra = quadras.find((q) => q.id === quadraId)!
+        const reserva: Reserva = {
           id: novoId('r'),
           quadraId,
-          jogadorId: novoId('u'),
-          jogadorNome: jogadorNome.trim() || 'Reserva no balcão',
+          jogadorId: usuario?.id ?? 'u-visitante',
+          jogadorNome: usuario?.nome ?? 'Visitante',
           data,
           hora,
-          duracao: 1,
-          valor: quadra.precoHora,
-          status: 'confirmada',
-          origem: 'balcao',
+          duracao,
+          valor: quadra.precoHora * duracao,
+          status: 'aguardando_pagamento',
+          origem: 'app',
           criadaEm: iso(hoje()),
-        },
-      ],
-    }))
-  },
+        }
+        set((s) => ({ reservas: [...s.reservas, reserva] }))
+        return reserva
+      },
 
-  bloquearHorario: async ({ quadraId, data, hora, motivo }) => {
-    await espera()
-    set((s) => ({
-      bloqueios: [
-        ...s.bloqueios,
-        {
-          id: novoId('b'),
+      confirmarPagamento: async (reservaId) => {
+        await espera(900)
+        set((s) => ({
+          reservas: s.reservas.map((r) =>
+            r.id === reservaId ? { ...r, status: 'confirmada' } : r,
+          ),
+        }))
+      },
+
+      descartarReserva: (reservaId) =>
+        set((s) => ({ reservas: s.reservas.filter((r) => r.id !== reservaId) })),
+
+      cancelarReserva: async (reservaId) => {
+        await espera()
+        set((s) => ({
+          reservas: s.reservas.map((r) =>
+            r.id === reservaId ? { ...r, status: 'cancelada' } : r,
+          ),
+        }))
+      },
+
+      solicitarMensalidade: async ({ quadraId, diaSemana, hora }) => {
+        await espera()
+        const u = get().usuario
+        if (!u) return
+        const nova: Solicitacao = {
+          id: novoId('s'),
+          jogadorId: u.id,
+          jogadorNome: u.nome,
+          telefone: u.telefone,
           quadraId,
-          data,
+          diaSemana,
           hora,
-          motivo: motivo.trim() || 'Bloqueado pelo administrador',
-        },
-      ],
-    }))
-  },
+          criadaEm: iso(hoje()),
+          status: 'pendente',
+        }
+        set((s) => ({ solicitacoes: [nova, ...s.solicitacoes] }))
+      },
 
-  liberarBloqueio: async (id) => {
-    await espera(400)
-    set((s) => ({ bloqueios: s.bloqueios.filter((b) => b.id !== id) }))
-  },
+      pagarFatura: async (mensalistaId, faturaId) => {
+        await espera(900)
+        set((s) => ({
+          mensalistas: s.mensalistas.map((m) =>
+            m.id !== mensalistaId
+              ? m
+              : {
+                  ...m,
+                  status: 'ativo',
+                  faturas: m.faturas.map((f) =>
+                    f.id === faturaId
+                      ? { ...f, status: 'pago', pagoEm: iso(hoje()) }
+                      : f,
+                  ),
+                },
+          ),
+        }))
+      },
 
-  encerrarPlano: async (mensalistaId) => {
-    await espera()
-    encerrar(set, get, mensalistaId)
-  },
+      cancelarPlano: async (mensalistaId) => {
+        await espera()
+        encerrar(set, get, mensalistaId)
+      },
 
-  alternarQuadra: async (quadraId, motivo) => {
-    await espera(450)
-    set((s) => ({
-      quadras: s.quadras.map((q) =>
-        q.id !== quadraId
-          ? q
-          : {
-              ...q,
-              ativa: !q.ativa,
-              motivoPausa: q.ativa
-                ? motivo?.trim() || 'Pausada temporariamente'
-                : undefined,
+      /* -------------------------------------------------------------- admin --- */
+
+      aprovarSolicitacao: async (id) => {
+        await espera()
+        const s = get()
+        const pedido = s.solicitacoes.find((x) => x.id === id)
+        if (!pedido) return
+        const quadra = s.quadras.find((q) => q.id === pedido.quadraId)!
+
+        const novo: Mensalista = {
+          id: novoId('m'),
+          jogadorId: pedido.jogadorId,
+          jogadorNome: pedido.jogadorNome,
+          telefone: pedido.telefone,
+          quadraId: pedido.quadraId,
+          diaSemana: pedido.diaSemana,
+          hora: pedido.hora,
+          valorMensal: quadra.precoHora * 4,
+          status: 'ativo',
+          desde: iso(hoje()),
+          faturas: [
+            {
+              id: novoId('f'),
+              mes: mesRef(hoje()),
+              valor: quadra.precoHora * 4,
+              status: 'pendente',
             },
-      ),
-    }))
-  },
-}))
+          ],
+        }
+
+        // O horário fixo passa a ocupar a agenda nas próximas 8 semanas.
+        const novasReservas: Reserva[] = []
+        let dia = proximoDiaSemana(hoje(), pedido.diaSemana)
+        for (let semana = 0; semana < 8; semana++) {
+          novasReservas.push({
+            id: novoId('rm'),
+            quadraId: pedido.quadraId,
+            jogadorId: pedido.jogadorId,
+            jogadorNome: pedido.jogadorNome,
+            data: iso(dia),
+            hora: pedido.hora,
+            duracao: 1,
+            valor: quadra.precoHora,
+            status: 'confirmada',
+            origem: 'mensalista',
+            criadaEm: iso(hoje()),
+          })
+          dia = somaDias(dia, 7)
+        }
+
+        set((st) => ({
+          solicitacoes: st.solicitacoes.map((x) =>
+            x.id === id ? { ...x, status: 'aprovada' } : x,
+          ),
+          mensalistas: [...st.mensalistas, novo],
+          reservas: [...st.reservas, ...novasReservas],
+        }))
+      },
+
+      recusarSolicitacao: async (id, motivo) => {
+        await espera()
+        set((s) => ({
+          solicitacoes: s.solicitacoes.map((x) =>
+            x.id === id
+              ? { ...x, status: 'recusada', motivoRecusa: motivo?.trim() || undefined }
+              : x,
+          ),
+        }))
+      },
+
+      criarReservaManual: async ({ quadraId, data, hora, jogadorNome }) => {
+        await espera()
+        const quadra = get().quadras.find((q) => q.id === quadraId)!
+        set((s) => ({
+          reservas: [
+            ...s.reservas,
+            {
+              id: novoId('r'),
+              quadraId,
+              jogadorId: novoId('u'),
+              jogadorNome: jogadorNome.trim() || 'Reserva no balcão',
+              data,
+              hora,
+              duracao: 1,
+              valor: quadra.precoHora,
+              status: 'confirmada',
+              origem: 'balcao',
+              criadaEm: iso(hoje()),
+            },
+          ],
+        }))
+      },
+
+      bloquearHorario: async ({ quadraId, data, hora, motivo }) => {
+        await espera()
+        set((s) => ({
+          bloqueios: [
+            ...s.bloqueios,
+            {
+              id: novoId('b'),
+              quadraId,
+              data,
+              hora,
+              motivo: motivo.trim() || 'Bloqueado pelo administrador',
+            },
+          ],
+        }))
+      },
+
+      liberarBloqueio: async (id) => {
+        await espera(400)
+        set((s) => ({ bloqueios: s.bloqueios.filter((b) => b.id !== id) }))
+      },
+
+      encerrarPlano: async (mensalistaId) => {
+        await espera()
+        encerrar(set, get, mensalistaId)
+      },
+
+      alternarQuadra: async (quadraId, motivo) => {
+        await espera(450)
+        set((s) => ({
+          quadras: s.quadras.map((q) =>
+            q.id !== quadraId
+              ? q
+              : {
+                  ...q,
+                  ativa: !q.ativa,
+                  motivoPausa: q.ativa
+                    ? motivo?.trim() || 'Pausada temporariamente'
+                    : undefined,
+                },
+          ),
+        }))
+      },
+    }),
+    {
+      /* Protótipo sem back-end: o estado fica no navegador para a demonstração
+         sobreviver a um F5. Os dados de exemplo são gerados em relação a hoje,
+         então o que foi salvo só vale no mesmo dia — no seguinte, recomeça. */
+      name: 'arenaflow-demo',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s): Salvo => ({
+        salvoEm: iso(hoje()),
+        usuario: s.usuario,
+        quadras: s.quadras,
+        reservas: s.reservas,
+        bloqueios: s.bloqueios,
+        mensalistas: s.mensalistas,
+        solicitacoes: s.solicitacoes,
+        clientes: s.clientes,
+      }),
+      merge: (salvo, atual) => {
+        const s = salvo as Salvo | undefined
+        if (!s || s.salvoEm !== iso(hoje())) return atual
+        return {
+          ...atual,
+          usuario: s.usuario,
+          quadras: s.quadras,
+          reservas: s.reservas,
+          bloqueios: s.bloqueios,
+          mensalistas: s.mensalistas,
+          solicitacoes: s.solicitacoes,
+          clientes: s.clientes,
+        }
+      },
+    },
+  ),
+)
 
 /** Encerra o plano e devolve os horários futuros à agenda. */
 function encerrar(

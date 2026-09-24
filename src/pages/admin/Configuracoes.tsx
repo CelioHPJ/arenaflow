@@ -3,7 +3,6 @@ import {
   Bell,
   Building2,
   Clock,
-  Info,
   QrCode,
   Save,
   ShieldCheck,
@@ -60,10 +59,7 @@ export function Configuracoes() {
     setSalvando(secao)
     await new Promise((r) => setTimeout(r, 700))
     setSalvando(undefined)
-    toast.ok(
-      'Configurações salvas',
-      'Nesta demonstração as mudanças valem só até recarregar a página.',
-    )
+    toast.ok('Configurações salvas')
   }
 
   return (
@@ -73,15 +69,7 @@ export function Configuracoes() {
         subtitulo="Dados da arena, pagamento, regras de cancelamento e os avisos que você quer receber."
       />
 
-      <p className="mt-6 flex items-start gap-2.5 rounded-m border border-hair bg-surface px-4 py-3.5 text-[12.5px] leading-relaxed text-ink-2">
-        <Info aria-hidden strokeWidth={1.8} className="mt-px size-4 shrink-0 text-brand-ink" />
-        <span>
-          Demonstração sem back-end: os campos funcionam e validam, mas o que
-          você salvar aqui volta ao original quando a página recarregar.
-        </span>
-      </p>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-2 xl:items-start">
+      <div className="mt-7 grid gap-4 xl:grid-cols-2 xl:items-start">
         {/* ---------- identidade ---------- */}
         <Secao
           icone={Building2}
