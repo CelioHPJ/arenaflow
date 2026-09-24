@@ -13,21 +13,6 @@ const brlCompact = new Intl.NumberFormat('pt-BR', {
 export const money = (v: number) => brl.format(v)
 export const moneyShort = (v: number) => brlCompact.format(v)
 
-const dias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-const diasCurtos = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
-const meses = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
-]
-
-export const diaDaSemana = (d: Date) => dias[d.getDay()]
-export const diaCurto = (d: Date) => diasCurtos[d.getDay()]
-export const mesPorExtenso = (d: Date) => meses[d.getMonth()]
-
-/** "sexta, 22 de agosto" */
-export const dataLonga = (d: Date) =>
-  `${diaDaSemana(d)}, ${d.getDate()} de ${mesPorExtenso(d)}`
-
 /** Máscara progressiva de celular brasileiro: (11) 9 8888-7777 */
 export function mascaraTelefone(valor: string) {
   const d = valor.replace(/\D/g, '').slice(0, 11)

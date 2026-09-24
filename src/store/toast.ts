@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 export type ToastTone = 'ok' | 'info' | 'warn' | 'danger'
 
-export interface Toast {
+interface Toast {
   id: number
   title: string
   description?: string

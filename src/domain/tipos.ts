@@ -32,7 +32,7 @@ export type StatusReserva =
   | 'realizada'
   | 'cancelada'
 
-export type OrigemReserva = 'app' | 'balcao' | 'mensalista'
+type OrigemReserva = 'app' | 'balcao' | 'mensalista'
 
 export interface Reserva {
   id: string

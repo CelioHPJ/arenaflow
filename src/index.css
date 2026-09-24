@@ -53,13 +53,6 @@
 
   /* ---- movimento ---- */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* ---- camadas ---- */
-  --z-sticky: 30;
-  --z-backdrop: 40;
-  --z-modal: 50;
-  --z-toast: 60;
 }
 
 @layer base {

@@ -47,7 +47,7 @@ export function diasAte(dataIso: string) {
 }
 
 /** Data + hora cheia viram um Date completo. */
-export function momento(dataIso: string, hora: number) {
+function momento(dataIso: string, hora: number) {
   const d = deIso(dataIso)
   d.setHours(hora, 0, 0, 0)
   return d

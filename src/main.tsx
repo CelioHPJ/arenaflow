@@ -1,14 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
-import { LandingPage } from '@/landing/LandingPage'
-import { rotasDoApp } from '@/app/rotas'
-import { LayoutPublico } from '@/app/jogador/LayoutPublico'
-import { Reservar } from '@/app/jogador/Reservar'
-import { FluxoReserva } from '@/app/jogador/FluxoReserva'
+import { LandingPage } from '@/pages/LandingPage'
+import { rotasDoApp } from '@/routes/rotas'
+import { LayoutPublico } from '@/components/templates/LayoutPublico'
+import { Reservar } from '@/pages/jogador/Reservar'
+import { FluxoReserva } from '@/pages/jogador/FluxoReserva'
 // Andaime de protótipo — remoção descrita em `src/dev/flag.ts`.
 import { CascaDev } from '@/dev/CascaDev'
-import { Toaster } from '@/ui/Toaster'
+import { Toaster } from '@/components/organisms/Toaster'
 import './index.css'
 
 const router = createBrowserRouter([
@@ -29,7 +29,7 @@ const router = createBrowserRouter([
   {
     path: '*',
     lazy: async () => {
-      const { NotFound } = await import('@/landing/NotFound')
+      const { NotFound } = await import('@/pages/NotFound')
       return { Component: NotFound }
     },
   },

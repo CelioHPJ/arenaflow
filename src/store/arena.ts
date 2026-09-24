@@ -36,7 +36,7 @@ import { soDigitos } from '@/lib/format'
 export const HORAS_CANCELAMENTO_LIVRE = 3
 
 /** Protótipo sem back-end: toda ação passa por aqui para render o loading. */
-export const espera = (ms = 700) => new Promise((r) => setTimeout(r, ms))
+const espera = (ms = 700) => new Promise((r) => setTimeout(r, ms))
 
 interface ArenaState {
   carregando: boolean
@@ -424,7 +424,7 @@ export const quadraPorId = (s: Arena, id: string) =>
   s.quadras.find((q) => q.id === id)
 
 /** Reserva que ainda vai acontecer (ou está esperando pagamento). */
-export const reservaAtiva = (r: Reserva) =>
+const reservaAtiva = (r: Reserva) =>
   r.status === 'confirmada' || r.status === 'aguardando_pagamento'
 
 /** Reserva que conta para agenda e números: tudo que não foi cancelado.
@@ -511,7 +511,7 @@ export const podeCancelar = (r: Reserva) =>
 export const solicitacoesPendentes = (s: Arena) =>
   s.solicitacoes.filter((x) => x.status === 'pendente')
 
-export const mensalistasAtivos = (s: Arena) =>
+const mensalistasAtivos = (s: Arena) =>
   s.mensalistas.filter((m) => m.status !== 'encerrado')
 
 export const faturaDoMes = (m: Mensalista) =>
@@ -523,20 +523,11 @@ export const emAtraso = (s: Arena) =>
 /* ------------------------------------------------------------- métricas --- */
 
 export interface Metricas {
-  faturamentoMes: number
   ocupacao: number
   mensalistas: number
-  avulsasSemana: number
-  porDiaSemana: { dia: string; total: number }[]
 }
 
 export function metricas(s: Arena): Metricas {
-  // Faturamento do mês = o que já aconteceu, não a previsão do mês inteiro.
-  const ref = mesRef(hoje())
-  const faturamentoMes = s.reservas
-    .filter((r) => r.data.startsWith(ref) && reservaVale(r) && jaPassou(r.data, r.hora))
-    .reduce((t, r) => t + r.valor, 0)
-
   /* Ocupação do horário nobre nos últimos 7 dias. É o número que o dono usa:
      manhã de terça vazia é normal, sexta às 20h vazia é prejuízo. */
   const ativas = s.quadras.filter((q) => q.ativa)
@@ -559,32 +550,8 @@ export function metricas(s: Arena): Metricas {
     }
   }
 
-  // Últimos 7 dias fechados: sem o limite superior, o futuro entraria na conta.
-  const inicioSemana = iso(somaDias(hoje(), -6))
-  const fimSemana = iso(hoje())
-  const avulsasSemana = s.reservas.filter(
-    (r) =>
-      r.origem !== 'mensalista' &&
-      r.data >= inicioSemana &&
-      r.data <= fimSemana &&
-      reservaVale(r),
-  ).length
-
-  const nomes = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
-  const porDiaSemana = nomes.map((dia) => ({ dia, total: 0 }))
-  for (let d = -6; d <= 0; d++) {
-    const dia = somaDias(hoje(), d)
-    const data = iso(dia)
-    porDiaSemana[dia.getDay()].total += s.reservas.filter(
-      (r) => r.data === data && reservaVale(r),
-    ).length
-  }
-
   return {
-    faturamentoMes,
     ocupacao: capacidade ? Math.round((ocupados / capacidade) * 100) : 0,
     mensalistas: mensalistasAtivos(s).length,
-    avulsasSemana,
-    porDiaSemana,
   }
 }
