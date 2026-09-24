@@ -9,7 +9,12 @@ import { FluxoReserva } from '@/pages/jogador/FluxoReserva'
 // Andaime de protótipo — remoção descrita em `src/dev/flag.ts`.
 import { CascaDev } from '@/dev/CascaDev'
 import { Toaster } from '@/components/organisms/Toaster'
+import { useArena } from '@/store/arena'
 import './index.css'
+
+// Conecta ao Supabase já na chegada — o link público de reserva não passa
+// pelo login, e é ele que o cliente abre no celular.
+void useArena.getState().iniciar()
 
 const router = createBrowserRouter([
   { path: '/', element: <LandingPage /> },

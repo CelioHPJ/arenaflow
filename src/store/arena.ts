@@ -36,7 +36,8 @@ import { soDigitos } from '@/lib/format'
 /** Cancelamento sem custo até 3h antes do jogo. */
 export const HORAS_CANCELAMENTO_LIVRE = 3
 
-/** Protótipo sem back-end: toda ação passa por aqui para render o loading. */
+/** As ações respondem na hora e o `sincronia.ts` grava no Supabase por trás;
+ *  a espera só existe para a tela mostrar o loading de cada ação. */
 const espera = (ms = 700) => new Promise((r) => setTimeout(r, ms))
 
 interface ArenaState {
@@ -113,7 +114,7 @@ interface ArenaState {
 let seq = 0
 const novoId = (p: string) => `${p}-${Date.now().toString(36)}-${++seq}`
 
-const DADOS_INICIAIS = {
+export const DADOS_INICIAIS = {
   quadras: QUADRAS,
   reservas: RESERVAS,
   bloqueios: BLOQUEIOS,
@@ -122,9 +123,9 @@ const DADOS_INICIAIS = {
   clientes: CLIENTES_CADASTRADOS,
 }
 
-type Salvo = Pick<ArenaState, 'usuario' | keyof typeof DADOS_INICIAIS> & {
-  salvoEm: string
-}
+/** Coleções compartilhadas: cada uma é uma tabela no Supabase. */
+export type Colecao = keyof typeof DADOS_INICIAIS
+export const COLECOES = Object.keys(DADOS_INICIAIS) as Colecao[]
 
 export const useArena = create<ArenaState>()(
   persist(
@@ -138,7 +139,8 @@ export const useArena = create<ArenaState>()(
 
       iniciar: async () => {
         set({ carregando: true })
-        await espera(650)
+        const { conectar } = await import('@/store/sincronia')
+        await conectar()
         set({ carregando: false })
       },
 
@@ -410,35 +412,16 @@ export const useArena = create<ArenaState>()(
       },
     }),
     {
-      /* Protótipo sem back-end: o estado fica no navegador para a demonstração
-         sobreviver a um F5. Os dados de exemplo são gerados em relação a hoje,
-         então o que foi salvo só vale no mesmo dia — no seguinte, recomeça. */
+      /* Os dados ficam no Supabase (ver `sincronia.ts`); no navegador só fica
+         quem está logado neste aparelho. */
       name: 'arenaflow-demo',
       storage: createJSONStorage(() => localStorage),
-      partialize: (s): Salvo => ({
-        salvoEm: iso(hoje()),
-        usuario: s.usuario,
-        quadras: s.quadras,
-        reservas: s.reservas,
-        bloqueios: s.bloqueios,
-        mensalistas: s.mensalistas,
-        solicitacoes: s.solicitacoes,
-        clientes: s.clientes,
+      partialize: (s) => ({ usuario: s.usuario }),
+      // Descarta o que versões antigas guardavam aqui (reservas, quadras…).
+      merge: (salvo, atual) => ({
+        ...atual,
+        usuario: (salvo as Partial<ArenaState> | undefined)?.usuario ?? null,
       }),
-      merge: (salvo, atual) => {
-        const s = salvo as Salvo | undefined
-        if (!s || s.salvoEm !== iso(hoje())) return atual
-        return {
-          ...atual,
-          usuario: s.usuario,
-          quadras: s.quadras,
-          reservas: s.reservas,
-          bloqueios: s.bloqueios,
-          mensalistas: s.mensalistas,
-          solicitacoes: s.solicitacoes,
-          clientes: s.clientes,
-        }
-      },
     },
   ),
 )

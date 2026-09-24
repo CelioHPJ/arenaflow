@@ -225,7 +225,8 @@ export const MENSALISTAS: Mensalista[] = [
  *  WhatsApp de quem chega pelo link público de reserva, sem login prévio. */
 export const CLIENTES_CADASTRADOS: Usuario[] = [
   JOGADOR_DEMO,
-  ...MENSALISTAS.map((m) => ({
+  // O Rafael também é mensalista — entra uma vez só, com o cadastro completo.
+  ...MENSALISTAS.filter((m) => m.jogadorId !== JOGADOR_DEMO.id).map((m) => ({
     id: m.jogadorId,
     nome: m.jogadorNome,
     telefone: m.telefone,
