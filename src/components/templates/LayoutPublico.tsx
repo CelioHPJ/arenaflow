@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
-import { CalendarCheck, User } from 'lucide-react'
+import { CalendarCheck, LogIn, User } from 'lucide-react'
+import { Button } from '@/components/atoms/Button'
 import { Logo } from '@/components/atoms/Logo'
+import { ModalEntrar } from '@/components/organisms/ModalEntrar'
 import { useArena } from '@/store/arena'
 import { ESTABELECIMENTO } from '@/mock/seed'
 
@@ -9,13 +12,16 @@ import { ESTABELECIMENTO } from '@/mock/seed'
  * logado. Bem mais enxuta que `LayoutJogador`: sem abas, sem "Sair" — só o
  * essencial para não confundir alguém que nunca criou conta.
  *
- * Depois que a pessoa se identifica no meio do fluxo de reserva, ela ganha
- * uma sessão de verdade (ver `identificar` em `store/arena.ts`) e os atalhos
- * para "Minhas reservas" e "Perfil" aparecem aqui — apontando direto para a
- * área logada em `/app`, sem precisar passar pelo login de novo.
+ * Quem já é cliente entra pelo botão "Entrar" só com o WhatsApp, sem precisar
+ * começar uma reserva. Quem não é se identifica no meio do fluxo de reserva.
+ * Nos dois casos a pessoa ganha uma sessão de verdade (ver `identificar` e
+ * `entrarPorWhatsapp` em `store/arena.ts`) e os atalhos para "Minhas reservas"
+ * e "Perfil" aparecem aqui — apontando direto para a área logada em `/app`,
+ * sem precisar passar pelo login de novo.
  */
 export function LayoutPublico() {
   const usuario = useArena((s) => s.usuario)
+  const [entrando, setEntrando] = useState(false)
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -25,6 +31,18 @@ export function LayoutPublico() {
           <span className="hidden truncate text-[13px] text-ink-3 sm:inline">
             {ESTABELECIMENTO.nome} · {ESTABELECIMENTO.cidade}
           </span>
+
+          {!usuario && (
+            <Button
+              variant="line"
+              size="sm"
+              className="ml-auto"
+              icon={<LogIn aria-hidden className="size-4" />}
+              onClick={() => setEntrando(true)}
+            >
+              Entrar
+            </Button>
+          )}
 
           {usuario && (
             <nav
@@ -55,6 +73,8 @@ export function LayoutPublico() {
       <main className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+
+      <ModalEntrar aberto={entrando} aoFechar={() => setEntrando(false)} />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ShieldCheck, Volleyball } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
 import { Logo } from '@/components/atoms/Logo'
 import { cn } from '@/lib/cn'
+import { mascaraTelefone, soDigitos } from '@/lib/format'
 import { toast } from '@/store/toast'
 import { useArena } from '@/store/arena'
 import type { Papel } from '@/domain/tipos'
@@ -33,14 +34,19 @@ const perfis: {
   },
 ]
 
+/** Só dígitos e pontuação de telefone: a pessoa está digitando um WhatsApp. */
+const pareceTelefone = (v: string) => /^[\d\s()+-]+$/.test(v.trim())
+
 export function Login() {
   const navegar = useNavigate()
   const entrar = useArena((s) => s.entrar)
+  const entrarPorWhatsapp = useArena((s) => s.entrarPorWhatsapp)
   const usuario = useArena((s) => s.usuario)
 
   const [papel, setPapel] = useState<Papel>('jogador')
   const [nome, setNome] = useState('')
   const [entrando, setEntrando] = useState(false)
+  const [erro, setErro] = useState<string>()
 
   const perfil = perfis.find((p) => p.papel === papel)!
   const sugestao = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
@@ -60,8 +66,24 @@ export function Login() {
 
   async function acessar(ev: FormEvent) {
     ev.preventDefault()
+
+    // Jogador que digitou um WhatsApp: procura no diretório de clientes em vez
+    // de usar o número como nome.
+    const porWhatsapp = papel === 'jogador' && pareceTelefone(nome)
+    if (porWhatsapp && soDigitos(nome).length < 10) {
+      setErro('Informe o WhatsApp com DDD, como (11) 9 8765-4321.')
+      return
+    }
+
     setEntrando(true)
-    const u = await entrar(nome, papel)
+    const u = porWhatsapp ? await entrarPorWhatsapp(nome) : await entrar(nome, papel)
+    if (!u) {
+      setEntrando(false)
+      setErro(
+        'Não encontramos esse WhatsApp entre os clientes da arena. Confira o número ou entre com seu nome.',
+      )
+      return
+    }
     toast.ok(
       `Bem-vindo, ${u.nome.split(' ')[0]}`,
       papel === 'admin'
@@ -109,7 +131,10 @@ export function Login() {
                     type="button"
                     role="radio"
                     aria-checked={ativo}
-                    onClick={() => setPapel(p.papel)}
+                    onClick={() => {
+                      setPapel(p.papel)
+                      setErro(undefined)
+                    }}
                     className={cn(
                       'cursor-pointer rounded-m border p-4 text-left transition-all duration-200 ease-out-quint',
                       ativo
@@ -147,21 +172,51 @@ export function Login() {
               htmlFor="identificacao"
               className="block text-[13px] font-semibold text-ink-2"
             >
-              Seu nome ou WhatsApp
+              {papel === 'jogador' ? 'Seu nome ou WhatsApp' : 'Seu nome'}
             </label>
             <input
               id="identificacao"
               value={nome}
-              onChange={(e) => setNome(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value
+                setNome(
+                  papel === 'jogador' && pareceTelefone(v) ? mascaraTelefone(v) : v,
+                )
+                setErro(undefined)
+              }}
               placeholder={sugestao.nome}
               autoComplete="name"
-              className="mt-2 w-full rounded-m border border-hair bg-bg px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-200 focus:border-brand-hi focus:ring-3 focus:ring-brand/25 focus:outline-none"
+              aria-invalid={!!erro}
+              aria-describedby="identificacao-ajuda"
+              className={cn(
+                'mt-2 w-full rounded-m border bg-bg px-3.5 py-3 text-[15px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-200 focus:border-brand-hi focus:ring-3 focus:ring-brand/25 focus:outline-none',
+                erro ? 'border-danger/70' : 'border-hair',
+              )}
             />
-            <p className="mt-2 text-[12.5px] leading-relaxed text-ink-3">
-              Deixe em branco para entrar como{' '}
-              <span className="text-ink-2">{sugestao.nome}</span>, o perfil de
-              teste já preenchido com dados.
-            </p>
+            {erro ? (
+              <p
+                id="identificacao-ajuda"
+                className="mt-2 text-[12.5px] leading-relaxed text-danger-ink"
+              >
+                {erro}
+              </p>
+            ) : (
+              <p
+                id="identificacao-ajuda"
+                className="mt-2 text-[12.5px] leading-relaxed text-ink-3"
+              >
+                Deixe em branco para entrar como{' '}
+                <span className="text-ink-2">{sugestao.nome}</span>, o perfil de
+                teste já preenchido com dados.
+                {papel === 'jogador' && (
+                  <>
+                    {' '}
+                    Já é cliente? Digite seu WhatsApp — o do perfil de teste é{' '}
+                    <span className="num text-ink-2">{JOGADOR_DEMO.telefone}</span>.
+                  </>
+                )}
+              </p>
+            )}
           </div>
 
           <Button

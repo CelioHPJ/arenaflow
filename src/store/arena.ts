@@ -60,6 +60,9 @@ interface ArenaState {
     nome: string,
     telefone: string,
   ) => Promise<{ usuario: Usuario; novo: boolean }>
+  /** Volta de quem já é cliente: só o WhatsApp, sem nome. `null` quando o
+   *  número não está no diretório — aí a tela decide se oferece cadastro. */
+  entrarPorWhatsapp: (telefone: string) => Promise<Usuario | null>
   sair: () => void
 
   /* ---- jogador ---- */
@@ -137,10 +140,7 @@ export const useArena = create<ArenaState>((set, get) => ({
 
   identificar: async (nome, telefone) => {
     await espera(600)
-    const telLimpo = soDigitos(telefone)
-    const existente = get().clientes.find(
-      (c) => soDigitos(c.telefone) === telLimpo,
-    )
+    const existente = clientePorTelefone(get(), telefone)
     if (existente) {
       set({ usuario: existente })
       return { usuario: existente, novo: false }
@@ -154,6 +154,13 @@ export const useArena = create<ArenaState>((set, get) => ({
     }
     set((s) => ({ usuario: novo, clientes: [...s.clientes, novo] }))
     return { usuario: novo, novo: true }
+  },
+
+  entrarPorWhatsapp: async (telefone) => {
+    await espera(600)
+    const cliente = clientePorTelefone(get(), telefone)
+    if (cliente) set({ usuario: cliente })
+    return cliente ?? null
   },
 
   sair: () => set({ usuario: null }),
@@ -422,6 +429,12 @@ export type Arena = ArenaState
 
 export const quadraPorId = (s: Arena, id: string) =>
   s.quadras.find((q) => q.id === id)
+
+/** Cliente do diretório pelo WhatsApp, ignorando máscara e pontuação. */
+const clientePorTelefone = (s: Arena, telefone: string) => {
+  const digitos = soDigitos(telefone)
+  return s.clientes.find((c) => soDigitos(c.telefone) === digitos)
+}
 
 /** Reserva que ainda vai acontecer (ou está esperando pagamento). */
 const reservaAtiva = (r: Reserva) =>
