@@ -20,7 +20,7 @@ export function Calculadora() {
   }, [preco, furos, ociosos])
 
   return (
-    <section className="grain relative overflow-hidden border-t border-hair bg-void py-20 sm:py-28">
+    <section className="grain relative overflow-hidden faixa-noturna py-20 sm:py-28">
       <div className="relative mx-auto max-w-[1180px] px-5 sm:px-8 xl:max-w-[1400px] 2xl:max-w-[1600px]">
         <Reveal>
           <h2 className="display-sm max-w-[20ch] text-[clamp(1.6rem,4vw,2.5rem)] text-ink">

@@ -26,6 +26,8 @@ export function Hero() {
         <div className="absolute inset-0 bg-gradient-to-r from-void from-30% via-void/88 to-void/25" />
         <div className="absolute inset-0 bg-gradient-to-b from-void/60 via-transparent to-void to-92%" />
         <div className="absolute inset-x-0 top-0 h-[520px] glow-brand animate-breathe opacity-40" />
+        {/* Termina no mesmo tom da seção seguinte: sem emenda visível. */}
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
       </div>
 
       <div className="relative mx-auto max-w-[1180px] px-5 pt-[112px] pb-16 sm:px-8 sm:pt-[128px] sm:pb-24 xl:max-w-[1400px] 2xl:max-w-[1600px]">

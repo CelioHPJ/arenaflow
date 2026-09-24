@@ -180,6 +180,14 @@
     opacity: 0.22;
     mix-blend-mode: overlay;
     pointer-events: none;
+    /* some nas bordas: a textura não pode desenhar a emenda entre seções */
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 180px,
+      #000 calc(100% - 180px),
+      transparent
+    );
   }
 }
 
@@ -191,6 +199,32 @@
       var(--color-brand) 0%,
       transparent 70%
     );
+  }
+
+  /* Faixa escura da landing. Em vez de trocar de fundo numa linha seca, o
+     `bg` desce até o `void` e volta — a página vira uma superfície só, que
+     escurece e clareia. */
+  .faixa-noturna {
+    background: linear-gradient(
+      to bottom,
+      var(--color-bg),
+      var(--color-void) 180px,
+      var(--color-void) calc(100% - 180px),
+      var(--color-bg)
+    );
+  }
+  /* Mesma faixa, sem clarear no fim: para quando o rodapé (void) vem logo depois. */
+  .faixa-noturna-aberta {
+    background: linear-gradient(
+      to bottom,
+      var(--color-bg),
+      var(--color-void) 180px
+    );
+  }
+
+  /* Luz que acende aos poucos, em vez de nascer cortada no topo da seção. */
+  .fade-topo {
+    mask-image: linear-gradient(to bottom, transparent, #000 45%);
   }
 
   .animate-rise {

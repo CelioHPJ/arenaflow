@@ -5,7 +5,7 @@ export function ComoFunciona() {
   return (
     <section
       id="como-funciona"
-      className="border-t border-hair bg-bg py-20 sm:py-28"
+      className="bg-bg py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1180px] px-5 sm:px-8 xl:max-w-[1400px] 2xl:max-w-[1600px]">
         <Reveal>

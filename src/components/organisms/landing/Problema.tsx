@@ -3,7 +3,7 @@ import { dores } from '@/data/landing'
 
 export function Problema() {
   return (
-    <section className="border-t border-hair bg-bg py-20 sm:py-28">
+    <section className="bg-bg py-20 sm:py-28">
       <div className="mx-auto max-w-[1180px] px-5 sm:px-8 xl:max-w-[1400px] 2xl:max-w-[1600px]">
         <Reveal>
           <h2 className="display-sm max-w-[18ch] text-[clamp(1.6rem,4vw,2.5rem)] text-ink">

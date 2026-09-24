@@ -5,11 +5,11 @@ export function Funcionalidades() {
   return (
     <section
       id="funcionalidades"
-      className="grain relative overflow-hidden border-t border-hair bg-void py-20 sm:py-28"
+      className="grain relative overflow-hidden faixa-noturna py-20 sm:py-28"
     >
       <div
         aria-hidden
-        className="absolute inset-x-0 top-0 h-[360px] glow-brand opacity-25"
+        className="absolute inset-x-0 top-0 h-[360px] glow-brand fade-topo opacity-25"
       />
 
       <div className="relative mx-auto max-w-[1180px] px-5 sm:px-8 xl:max-w-[1400px] 2xl:max-w-[1600px]">

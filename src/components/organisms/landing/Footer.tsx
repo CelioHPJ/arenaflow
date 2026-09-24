@@ -23,7 +23,7 @@ const colunas = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-hair bg-void">
+    <footer className="bg-void">
       <div className="mx-auto max-w-[1180px] px-5 py-14 sm:px-8 xl:max-w-[1400px] 2xl:max-w-[1600px]">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
           <div>

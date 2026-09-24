@@ -5,7 +5,7 @@ import { inclusos, fotos, img } from '@/data/landing'
 
 export function Plano() {
   return (
-    <section className="border-t border-hair bg-bg py-20 sm:py-28">
+    <section className="bg-bg py-20 sm:py-28">
       <div className="mx-auto max-w-[1180px] px-5 sm:px-8 xl:max-w-[1400px] 2xl:max-w-[1600px]">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16">
           <Reveal>
