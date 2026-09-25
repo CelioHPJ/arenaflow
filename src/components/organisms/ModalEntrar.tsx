@@ -112,7 +112,7 @@ export function ModalEntrar({
               setNome(e.target.value)
               setErros({})
             }}
-            placeholder="Marcelo Andrade"
+            placeholder="Seu nome completo"
             autoComplete="name"
             autoFocus
             erro={erros.nome}

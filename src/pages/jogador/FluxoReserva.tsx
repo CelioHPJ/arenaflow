@@ -493,7 +493,7 @@ export function FluxoReserva() {
                 setNomeId(e.target.value)
                 setErrosId((s) => ({ ...s, nome: undefined }))
               }}
-              placeholder="Marcelo Andrade"
+              placeholder="Seu nome completo"
               autoComplete="name"
               aria-invalid={!!errosId.nome}
               className={cn(

@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase'
-import { hh, hoje, iso, rotuloDia } from '@/domain/datas'
-import type { Reserva } from '@/domain/tipos'
+import { DIAS_SEMANA, hh, hoje, iso, rotuloDia } from '@/domain/datas'
+import type { Reserva, Solicitacao } from '@/domain/tipos'
 import { money } from '@/lib/format'
 import { useToast, toast } from '@/store/toast'
 import {
@@ -31,6 +31,8 @@ let fila: Promise<unknown> = Promise.resolve()
 let falhas = 0
 let conexao: Promise<void> | null = null
 
+let recarga: Promise<void> | null = null
+
 /** Carrega o banco e passa a acompanhá-lo. Seguro chamar mais de uma vez. */
 export function conectar() {
   conexao ??= carregar().catch((erro) => {
@@ -40,26 +42,38 @@ export function conectar() {
   return conexao
 }
 
-async function carregar() {
-  const [meta, ...tabelas] = await Promise.all([
-    supabase.from('meta').select('valor').eq('chave', 'semeado_em').maybeSingle(),
-    ...COLECOES.map((c) =>
-      supabase.from(c).select('id, dados').order('ordem'),
-    ),
-  ])
-  const falha = [meta, ...tabelas].find((r) => r.error)
+/** Todas as coleções como estão no banco agora. */
+async function baixar() {
+  const tabelas = await Promise.all(
+    COLECOES.map((c) => supabase.from(c).select('id, dados').order('ordem')),
+  )
+  const falha = tabelas.find((r) => r.error)
   if (falha?.error) throw falha.error
+  return Object.fromEntries(
+    COLECOES.map((c, i) => [c, (tabelas[i].data as Linha[]).map((l) => l.dados)]),
+  ) as Pick<Arena, Colecao>
+}
+
+async function carregar() {
+  const [meta, dados] = await Promise.all([
+    supabase.from('meta').select('valor').eq('chave', 'semeado_em').maybeSingle(),
+    baixar(),
+  ])
+  if (meta.error) throw meta.error
 
   aplicandoRemoto = true
-  useArena.setState(
-    Object.fromEntries(
-      COLECOES.map((c, i) => [c, (tabelas[i].data as Linha[]).map((l) => l.dados)]),
-    ),
-  )
+  useArena.setState(dados)
   aplicandoRemoto = false
 
   useArena.subscribe(gravarDiferenca)
   ouvirRealtime()
+
+  /* Celular bloqueado ou notebook suspenso derrubam o realtime, e o que
+     aconteceu nesse meio-tempo não é reenviado. Ao voltar, busca tudo de novo. */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void recarregar()
+  })
+  window.addEventListener('online', () => void recarregar())
 
   /* Os dados de exemplo são gerados em relação a hoje: no primeiro acesso do
      dia o banco é semeado de novo — o `subscribe` apaga e regrava o que for
@@ -74,6 +88,33 @@ async function carregar() {
       await supabase.from('meta').upsert({ chave: 'semeado_em', valor: dia })
     }
   }
+}
+
+/**
+ * Traz o banco de novo e aplica por cima do estado, avisando o admin do que
+ * chegou enquanto a tela estava parada. Também usado antes de confirmar um
+ * pagamento, para não aceitar um horário que outra pessoa já pegou.
+ */
+export function recarregar() {
+  if (!conexao) return Promise.resolve()
+  recarga ??= (async () => {
+    await conexao
+    await fila // o que este aparelho ainda está gravando não pode ser desfeito
+    const dados = await baixar()
+    const atual = useArena.getState()
+    for (const c of COLECOES) {
+      const antes = new Map((atual[c] as Item[]).map((x) => [x.id, x]))
+      for (const novo of dados[c] as Item[]) notificar(c, antes.get(novo.id), novo)
+    }
+    aplicandoRemoto = true
+    useArena.setState(dados)
+    aplicandoRemoto = false
+  })()
+    .catch((erro) => console.error(erro))
+    .finally(() => {
+      recarga = null
+    })
+  return recarga
 }
 
 function gravarDiferenca(atual: Arena, anterior: Arena) {
@@ -108,31 +149,82 @@ function ouvirRealtime() {
   const canal = supabase.channel('arena')
   for (const c of COLECOES) {
     canal.on('postgres_changes', { event: '*', schema: 'public', table: c }, (ev) => {
-      if (c === 'reservas' && ev.eventType === 'INSERT') avisarAdmin((ev.new as Linha).dados as Reserva)
+      if (ev.eventType !== 'DELETE') {
+        const novo = (ev.new as Linha).dados
+        const anterior = (useArena.getState()[c] as Item[]).find((x) => x.id === novo.id)
+        notificar(c, anterior, novo)
+      }
       aplicandoRemoto = true
       useArena.setState((s) => ({ [c]: aplicar(s[c] as Item[], ev) }))
       aplicandoRemoto = false
     })
   }
-  canal.subscribe()
+  // Depois de uma queda, o canal se inscreve de novo sozinho: é a hora de
+  // buscar o que passou enquanto ele estava fora.
+  let primeira = true
+  canal.subscribe((status) => {
+    if (status !== 'SUBSCRIBED') return
+    if (!primeira) void recarregar()
+    primeira = false
+  })
 }
 
-/** O dono vê, no canto da tela, a reserva que o cliente acabou de pagar em
- *  outro aparelho. O eco das próprias gravações já está no estado e é ignorado,
- *  assim como a semeadura dos dados de exemplo (`r-demo-*`). */
-function avisarAdmin(r: Reserva) {
-  const s = useArena.getState()
-  if (s.usuario?.papel !== 'admin' || r.origem !== 'app') return
-  if (r.id.startsWith('r-demo-') || s.reservas.some((x) => x.id === r.id)) return
+/** Ids dos dados de exemplo: a semeadura do dia não vira aviso. */
+let semente: Set<string> | null = null
+const daSemente = (id: string) =>
+  (semente ??= new Set(
+    COLECOES.flatMap((c) => (DADOS_INICIAIS[c] as Item[]).map((x) => x.id)),
+  )).has(id)
 
-  const quadra = quadraPorId(s, r.quadraId)?.nome ?? 'Quadra'
-  const fim = r.duracao > 1 ? `–${hh(r.hora + r.duracao)}` : ''
-  useToast.getState().push({
-    tone: 'ok',
-    title: `Nova reserva · ${r.jogadorNome}`,
-    description: `${quadra}, ${rotuloDia(r.data).toLowerCase()} às ${hh(r.hora)}${fim} · ${money(r.valor)}`,
-    duration: 9000,
-  })
+/**
+ * O dono vê, no canto da tela, o que o cliente fez em outro aparelho: reserva
+ * paga, reserva cancelada e pedido de horário fixo. O eco das gravações deste
+ * próprio aparelho já está no estado (`anterior` igual ao novo) e não avisa.
+ */
+function notificar(c: Colecao, anterior: Item | undefined, novo: Item) {
+  const s = useArena.getState()
+  if (s.usuario?.papel !== 'admin' || daSemente(novo.id)) return
+  const push = useToast.getState().push
+
+  if (c === 'reservas') {
+    const r = novo as Reserva
+    if (r.origem !== 'app') return
+    const quadra = quadraPorId(s, r.quadraId)?.nome ?? 'Quadra'
+    const fim = r.duracao > 1 ? `–${hh(r.hora + r.duracao)}` : ''
+    const quando = `${quadra}, ${rotuloDia(r.data).toLowerCase()} às ${hh(r.hora)}${fim}`
+
+    if (!anterior && r.status !== 'cancelada') {
+      push({
+        tone: 'ok',
+        title: `Nova reserva · ${r.jogadorNome}`,
+        description: `${quando} · ${money(r.valor)}`,
+        duration: 9000,
+      })
+    } else if (
+      anterior &&
+      (anterior as Reserva).status !== 'cancelada' &&
+      r.status === 'cancelada'
+    ) {
+      push({
+        tone: 'warn',
+        title: `Reserva cancelada · ${r.jogadorNome}`,
+        description: `${quando} — o horário voltou para a agenda.`,
+        duration: 9000,
+      })
+    }
+  }
+
+  if (c === 'solicitacoes' && !anterior) {
+    const p = novo as Solicitacao
+    if (p.status !== 'pendente') return
+    const quadra = quadraPorId(s, p.quadraId)?.nome ?? 'Quadra'
+    push({
+      tone: 'info',
+      title: `Pedido de horário fixo · ${p.jogadorNome}`,
+      description: `${quadra}, toda ${DIAS_SEMANA[p.diaSemana]} às ${hh(p.hora)}. Responda em Solicitações.`,
+      duration: 9000,
+    })
+  }
 }
 
 function aplicar(

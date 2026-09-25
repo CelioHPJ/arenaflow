@@ -217,7 +217,9 @@ export const useArena = create<ArenaState>()(
       },
 
       pagarReserva: async (reserva) => {
-        await espera(900)
+        // Confere com o banco, não só com a tela: ela pode estar parada há minutos.
+        const { recarregar } = await import('@/store/sincronia')
+        await Promise.all([espera(900), recarregar()])
         const grade = slotsDoDia(get(), reserva.quadraId, reserva.data)
         const livre = Array.from({ length: reserva.duracao }, (_, i) =>
           grade.find((x) => x.hora === reserva.hora + i),

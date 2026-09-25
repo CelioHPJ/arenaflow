@@ -13,6 +13,8 @@ import { cn } from '@/lib/cn'
 import { useArena } from '@/store/arena'
 import { toast } from '@/store/toast'
 import { ADMIN_DEMO, JOGADOR_DEMO } from '@/mock/seed'
+import { Modal } from '@/components/molecules/Modal'
+import { Button } from '@/components/atoms/Button'
 
 /**
  * Atalho de demonstração: troca o perfil logado sem passar pelo login.
@@ -43,6 +45,7 @@ export function DevModeSwitcher() {
   const restaurarDemo = useArena((s) => s.restaurarDemo)
   const [aberto, setAberto] = useState(false)
   const [pendente, setPendente] = useState<(typeof perfis)[number] | null>(null)
+  const [confirmandoRestaurar, setConfirmandoRestaurar] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
   const local = useLocation()
 
@@ -164,11 +167,7 @@ export function DevModeSwitcher() {
             role="menuitem"
             onClick={() => {
               setAberto(false)
-              restaurarDemo()
-              toast.info(
-                'Dados de exemplo restaurados',
-                'Reservas, planos e clientes voltaram ao início.',
-              )
+              setConfirmandoRestaurar(true)
             }}
             className="flex w-full cursor-pointer items-center gap-3 border-t border-hair bg-surface px-3.5 py-3 text-left text-[13px] font-medium text-ink-2 transition-colors duration-200 hover:bg-surface-2 hover:text-ink"
           >
@@ -205,6 +204,34 @@ export function DevModeSwitcher() {
           )}
         />
       </button>
+
+      {/* Os dados agora são compartilhados: restaurar apaga para todo mundo. */}
+      <Modal
+        aberto={confirmandoRestaurar}
+        aoFechar={() => setConfirmandoRestaurar(false)}
+        titulo="Restaurar os dados de exemplo?"
+        descricao="Apaga as reservas, planos e clientes criados na demonstração — em todos os aparelhos, não só neste."
+        rodape={
+          <>
+            <Button variant="quiet" onClick={() => setConfirmandoRestaurar(false)}>
+              Manter os dados
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setConfirmandoRestaurar(false)
+                restaurarDemo()
+                toast.info(
+                  'Dados de exemplo restaurados',
+                  'Reservas, planos e clientes voltaram ao início.',
+                )
+              }}
+            >
+              Restaurar
+            </Button>
+          </>
+        }
+      />
     </div>
   )
 }
