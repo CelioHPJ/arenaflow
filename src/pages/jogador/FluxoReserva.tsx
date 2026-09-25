@@ -356,19 +356,66 @@ export function FluxoReserva() {
             <p className="text-[13px] font-semibold text-ink-2">
               Quantas horas?
             </p>
-            <Pills
-              className="mt-2"
-              rotulo="Quantidade de horas"
-              valor={`${duracao}`}
-              aoEscolher={(v) => setDuracao(Number(v))}
-              opcoes={Array.from(
-                { length: duracaoMaxima(escolhido) },
-                (_, i) => i + 1,
-              ).map((n) => ({
-                valor: `${n}`,
-                rotulo: n === 1 ? '1 hora' : `${n} horas`,
-              }))}
-            />
+            {/* Celular: segmentos de largura igual, com o total de cada opção.
+                As pílulas quebravam "4 horas" para uma segunda linha. */}
+            <div
+              role="radiogroup"
+              aria-label="Quantidade de horas"
+              className="mt-2 grid gap-2 sm:hidden"
+              style={{
+                gridTemplateColumns: `repeat(${duracaoMaxima(escolhido)}, minmax(0, 1fr))`,
+              }}
+            >
+              {Array.from({ length: duracaoMaxima(escolhido) }, (_, i) => i + 1).map(
+                (n) => {
+                  const ativo = n === duracao
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={ativo}
+                      aria-label={`${n === 1 ? '1 hora' : `${n} horas`}, ${money(quadra.precoHora * n)}`}
+                      onClick={() => setDuracao(n)}
+                      className={cn(
+                        'flex min-h-[54px] cursor-pointer flex-col items-center justify-center rounded-m border px-1 transition-colors duration-200 ease-out-quint',
+                        ativo
+                          ? 'border-brand/70 bg-brand-soft text-brand-ink'
+                          : 'border-hair bg-surface-2/60 text-ink-2 active:bg-white/6',
+                      )}
+                    >
+                      <span className="text-[13px] leading-none font-semibold whitespace-nowrap">
+                        {n === 1 ? '1 hora' : `${n} horas`}
+                      </span>
+                      <span
+                        className={cn(
+                          'num mt-1.5 text-[11.5px] leading-none',
+                          ativo ? 'text-brand-ink/80' : 'text-ink-3',
+                        )}
+                      >
+                        {money(quadra.precoHora * n).replace(',00', '')}
+                      </span>
+                    </button>
+                  )
+                },
+              )}
+            </div>
+            {/* Desktop: as pílulas de sempre, que cabem numa linha. */}
+            <div className="hidden sm:contents">
+              <Pills
+                className="mt-2"
+                rotulo="Quantidade de horas"
+                valor={`${duracao}`}
+                aoEscolher={(v) => setDuracao(Number(v))}
+                opcoes={Array.from(
+                  { length: duracaoMaxima(escolhido) },
+                  (_, i) => i + 1,
+                ).map((n) => ({
+                  valor: `${n}`,
+                  rotulo: n === 1 ? '1 hora' : `${n} horas`,
+                }))}
+              />
+            </div>
           </div>
         )}
 
