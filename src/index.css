@@ -236,6 +236,10 @@
   .animate-breathe {
     animation: breathe 14s var(--ease-out-quint) infinite alternate;
   }
+  /* Flutuação lenta dos avisos da hero — poucos pixels, sem chamar atenção. */
+  .animate-float {
+    animation: float 6s ease-in-out infinite alternate;
+  }
   .animate-shimmer {
     animation: shimmer 1.4s linear infinite;
   }
@@ -272,6 +276,15 @@
   to {
     opacity: 0.52;
     transform: translateY(10px);
+  }
+}
+
+@keyframes float {
+  from {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: translateY(4px);
   }
 }
 
