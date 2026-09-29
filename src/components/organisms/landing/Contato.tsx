@@ -4,7 +4,7 @@ import { Button } from '@/components/atoms/Button'
 import { Reveal } from '@/components/atoms/Reveal'
 import { toast } from '@/store/toast'
 import { mascaraTelefone, soDigitos } from '@/lib/format'
-import { WHATSAPP } from '@/data/landing'
+import { linkWhatsapp } from '@/data/landing'
 import { cn } from '@/lib/cn'
 
 interface Campos {
@@ -63,15 +63,14 @@ function Campo({
 export function Contato() {
   const [campos, setCampos] = useState<Campos>({ nome: '', whatsapp: '', quadra: '' })
   const [erros, setErros] = useState<Erros>({})
-  const [enviando, setEnviando] = useState(false)
-  const [enviado, setEnviado] = useState(false)
+  const [enviado, setEnviado] = useState<string | null>(null)
 
   const set = (k: keyof Campos) => (v: string) => {
     setCampos((c) => ({ ...c, [k]: v }))
     setErros((e) => ({ ...e, [k]: undefined }))
   }
 
-  async function enviar(ev: FormEvent) {
+  function enviar(ev: FormEvent) {
     ev.preventDefault()
     const e = validar(campos)
     setErros(e)
@@ -80,15 +79,17 @@ export function Contato() {
       return
     }
 
-    setEnviando(true)
-    // Protótipo: sem back-end ainda. Simula a ida ao servidor.
-    await new Promise((r) => setTimeout(r, 1100))
-    setEnviando(false)
-    setEnviado(true)
-    toast.ok(
-      'Pedido enviado',
-      `Entramos em contato pelo WhatsApp ${campos.whatsapp} em até um dia útil.`,
+    // Sem back-end ainda: o pedido vai como mensagem pronta no WhatsApp
+    // comercial. Abre na mesma chamada do clique para o navegador não
+    // bloquear a nova aba.
+    const link = linkWhatsapp(
+      `Olá! Quero agendar uma demonstração do ArenaFlow.\n\n` +
+        `Nome: ${campos.nome.trim()}\n` +
+        `WhatsApp: ${campos.whatsapp}\n` +
+        `Quadra: ${campos.quadra.trim()}`,
     )
+    window.open(link, '_blank', 'noopener,noreferrer')
+    setEnviado(link)
   }
 
   return (
@@ -118,9 +119,7 @@ export function Contato() {
                 Prefere resolver agora?
               </p>
               <a
-                href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
-                  'Olá! Tenho uma quadra e quero conhecer o ArenaFlow.',
-                )}`}
+                href={linkWhatsapp('Olá! Tenho uma quadra e quero conhecer o ArenaFlow.')}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-3 inline-block"
@@ -145,18 +144,32 @@ export function Contato() {
                     strokeWidth={1.5}
                   />
                   <h3 className="mt-5 text-[20px] font-bold tracking-[-0.025em] text-ink">
-                    Pedido enviado, {campos.nome.split(' ')[0]}.
+                    Falta só enviar, {campos.nome.split(' ')[0]}.
                   </h3>
                   <p className="mx-auto mt-3 max-w-[36ch] text-[14.5px] leading-relaxed text-ink-2">
-                    Vamos chamar no {campos.whatsapp} em até um dia útil para
-                    marcar a demonstração da {campos.quadra}.
+                    Abrimos o WhatsApp com o seu pedido já escrito. Toque em
+                    enviar e a gente marca a demonstração da {campos.quadra}.
                   </p>
+                  <a
+                    href={enviado}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-6 inline-block"
+                  >
+                    <Button
+                      variant="line"
+                      icon={<MessageCircle aria-hidden className="size-4" />}
+                    >
+                      Abrir o WhatsApp de novo
+                    </Button>
+                  </a>
+                  <br />
                   <Button
                     variant="quiet"
                     size="sm"
-                    className="mt-6"
+                    className="mt-3"
                     onClick={() => {
-                      setEnviado(false)
+                      setEnviado(null)
                       setCampos({ nome: '', whatsapp: '', quadra: '' })
                     }}
                   >
@@ -207,13 +220,10 @@ export function Contato() {
                     type="submit"
                     size="lg"
                     block
-                    loading={enviando}
                     className="mt-7"
-                    iconRight={
-                      enviando ? undefined : <ArrowRight aria-hidden className="size-4" />
-                    }
+                    iconRight={<ArrowRight aria-hidden className="size-4" />}
                   >
-                    {enviando ? 'Enviando…' : 'Quero a demonstração'}
+                    Quero a demonstração
                   </Button>
                   <p className="mt-4 text-center text-[12px] leading-relaxed text-ink-3">
                     Usamos seus dados só para marcar a conversa. Nada de lista de

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { Mail, MessageCircle, MapPin } from 'lucide-react'
+import { MessageCircle, MapPin } from 'lucide-react'
 import { Logo } from '@/components/atoms/Logo'
-import { WHATSAPP } from '@/data/landing'
+import { WHATSAPP_EXIBICAO, linkWhatsapp } from '@/data/landing'
 
 const colunas = [
   {
@@ -66,22 +66,13 @@ export function Footer() {
             <ul className="mt-4 grid gap-3 text-[14px] text-ink-2">
               <li>
                 <a
-                  href={`https://wa.me/${WHATSAPP}`}
+                  href={linkWhatsapp()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 transition-colors hover:text-ink"
                 >
                   <MessageCircle aria-hidden className="size-4 text-ink-3" />
-                  (11) 9 9876-0000
-                </a>
-              </li>
-              <li>
-                <a
-                  href="mailto:contato@arenaflow.com.br"
-                  className="inline-flex items-center gap-2 transition-colors hover:text-ink"
-                >
-                  <Mail aria-hidden className="size-4 text-ink-3" />
-                  contato@arenaflow.com.br
+                  {WHATSAPP_EXIBICAO}
                 </a>
               </li>
               <li className="inline-flex items-center gap-2">
@@ -94,7 +85,6 @@ export function Footer() {
 
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-hair pt-7 text-[12.5px] text-ink-3">
           <span>© {new Date().getFullYear()} ArenaFlow. Todos os direitos reservados.</span>
-          <span>CNPJ 00.000.000/0001-00</span>
         </div>
       </div>
     </footer>

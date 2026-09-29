@@ -11,7 +11,12 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export const WHATSAPP = '5511998760000'
+export const WHATSAPP = '5531997028696'
+export const WHATSAPP_EXIBICAO = '(31) 9 9702-8696'
+
+/** Link do WhatsApp comercial, já com a mensagem escrita. */
+export const linkWhatsapp = (texto?: string) =>
+  `https://wa.me/${WHATSAPP}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`
 
 export const fotos = {
   /* Rede de vôlei sozinha na areia, luz baixa — o hero. */
