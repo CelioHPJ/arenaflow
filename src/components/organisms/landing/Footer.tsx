@@ -77,7 +77,7 @@ export function Footer() {
               </li>
               <li className="inline-flex items-center gap-2">
                 <MapPin aria-hidden className="size-4 text-ink-3" />
-                São Paulo, SP
+                Belo Horizonte, MG
               </li>
             </ul>
           </div>
