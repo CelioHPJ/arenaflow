@@ -13,7 +13,7 @@ const brlCompact = new Intl.NumberFormat('pt-BR', {
 export const money = (v: number) => brl.format(v)
 export const moneyShort = (v: number) => brlCompact.format(v)
 
-/** Máscara progressiva de celular brasileiro: (11) 9 8888-7777 */
+/** Máscara progressiva de celular brasileiro: (31) 9 8888-7777 */
 export function mascaraTelefone(valor: string) {
   const d = valor.replace(/\D/g, '').slice(0, 11)
   if (d.length <= 2) return d

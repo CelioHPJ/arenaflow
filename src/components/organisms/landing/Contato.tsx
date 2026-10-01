@@ -19,7 +19,7 @@ function validar(c: Campos): Erros {
   const e: Erros = {}
   if (c.nome.trim().length < 3) e.nome = 'Escreva seu nome completo.'
   if (soDigitos(c.whatsapp).length < 10)
-    e.whatsapp = 'Informe o número com DDD, como (11) 9 8765-4321.'
+    e.whatsapp = 'Informe o número com DDD, como (31) 9 8765-4321.'
   if (c.quadra.trim().length < 2) e.quadra = 'Como se chama a sua quadra?'
   return e
 }
@@ -198,7 +198,7 @@ export function Contato() {
                     <Campo
                       id="whatsapp"
                       rotulo="WhatsApp"
-                      placeholder="(11) 9 8765-4321"
+                      placeholder="(31) 9 8765-4321"
                       inputMode="tel"
                       autoComplete="tel"
                       value={campos.whatsapp}

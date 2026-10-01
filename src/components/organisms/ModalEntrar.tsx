@@ -48,7 +48,7 @@ export function ModalEntrar({
     ev.preventDefault()
 
     if (soDigitos(telefone).length < 10) {
-      setErros({ telefone: 'Informe o WhatsApp com DDD, como (11) 9 8765-4321.' })
+      setErros({ telefone: 'Informe o WhatsApp com DDD, como (31) 9 8765-4321.' })
       return
     }
 
@@ -97,7 +97,7 @@ export function ModalEntrar({
             setNovo(false)
             setErros({})
           }}
-          placeholder="(11) 9 8765-4321"
+          placeholder="(31) 9 8765-4321"
           inputMode="tel"
           autoComplete="tel"
           autoFocus

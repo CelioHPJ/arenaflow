@@ -71,7 +71,7 @@ export function Login() {
     // de usar o número como nome.
     const porWhatsapp = papel === 'jogador' && pareceTelefone(nome)
     if (porWhatsapp && soDigitos(nome).length < 10) {
-      setErro('Informe o WhatsApp com DDD, como (11) 9 8765-4321.')
+      setErro('Informe o WhatsApp com DDD, como (31) 9 8765-4321.')
       return
     }
 

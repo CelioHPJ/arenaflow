@@ -147,7 +147,7 @@ export function FluxoReserva() {
     const e: ErrosIdentificacao = {}
     if (nomeId.trim().length < 3) e.nome = 'Escreva seu nome completo.'
     if (soDigitos(telId).length < 10)
-      e.telefone = 'Informe o WhatsApp com DDD, como (11) 9 8765-4321.'
+      e.telefone = 'Informe o WhatsApp com DDD, como (31) 9 8765-4321.'
     return e
   }
 
@@ -522,7 +522,7 @@ export function FluxoReserva() {
                 setTelId(mascaraTelefone(e.target.value))
                 setErrosId((s) => ({ ...s, telefone: undefined }))
               }}
-              placeholder="(11) 9 8765-4321"
+              placeholder="(31) 9 8765-4321"
               inputMode="tel"
               autoComplete="tel"
               aria-invalid={!!errosId.telefone}

@@ -27,7 +27,7 @@ const semAcento = (s: string) =>
 export function codigoPix({
   chave = 'arenavilanova@pix.com.br',
   nome = 'ARENA VILA NOVA',
-  cidade = 'SAO PAULO',
+  cidade = 'BELO HORIZONTE',
   valor,
   txid,
 }: {

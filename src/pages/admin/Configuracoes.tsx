@@ -31,7 +31,7 @@ export function Configuracoes() {
   const [nome, setNome] = useState(ESTABELECIMENTO.nome)
   const [cidade, setCidade] = useState(ESTABELECIMENTO.cidade)
   const [responsavel, setResponsavel] = useState(ESTABELECIMENTO.dono)
-  const [telefone, setTelefone] = useState('(11) 9 9876-0000')
+  const [telefone, setTelefone] = useState('(31) 9 9876-0000')
   const [chavePix, setChavePix] = useState('arenavilanova@pix.com.br')
   const [horasCancelamento, setHorasCancelamento] = useState('3')
 

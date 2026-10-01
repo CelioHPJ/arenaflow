@@ -19,7 +19,7 @@ import {
 
 export const ESTABELECIMENTO = {
   nome: 'Arena Vila Nova',
-  cidade: 'São Paulo, SP',
+  cidade: 'Belo Horizonte, MG',
   dono: 'Marcelo Andrade',
 }
 
@@ -28,7 +28,7 @@ export const ESTABELECIMENTO = {
 export const JOGADOR_DEMO: Usuario = {
   id: 'u-rafael',
   nome: 'Rafael Menezes',
-  telefone: '(11) 9 8123-4477',
+  telefone: '(31) 9 8123-4477',
   email: 'rafael.menezes@email.com',
   papel: 'jogador',
 }
@@ -36,7 +36,7 @@ export const JOGADOR_DEMO: Usuario = {
 export const ADMIN_DEMO: Usuario = {
   id: 'u-marcelo',
   nome: 'Marcelo Andrade',
-  telefone: '(11) 9 9876-0000',
+  telefone: '(31) 9 9876-0000',
   email: 'marcelo@arenavilanova.com.br',
   papel: 'admin',
 }
@@ -158,7 +158,7 @@ export const MENSALISTAS: Mensalista[] = [
     id: 'm-bruno',
     jogadorId: 'u-bruno',
     jogadorNome: 'Bruno Tavares',
-    telefone: '(11) 9 9432-1180',
+    telefone: '(31) 9 9432-1180',
     quadraId: 'q-society-central',
     diaSemana: 4,
     hora: 20,
@@ -171,7 +171,7 @@ export const MENSALISTAS: Mensalista[] = [
     id: 'm-camila',
     jogadorId: 'u-camila',
     jogadorNome: 'Camila Prado',
-    telefone: '(11) 9 9021-7734',
+    telefone: '(31) 9 9021-7734',
     quadraId: 'q-areia-1',
     diaSemana: 1,
     hora: 19,
@@ -184,7 +184,7 @@ export const MENSALISTAS: Mensalista[] = [
     id: 'm-thiago',
     jogadorId: 'u-thiago',
     jogadorNome: 'Thiago Nogueira',
-    telefone: '(11) 9 8845-2290',
+    telefone: '(31) 9 8845-2290',
     quadraId: 'q-society-central',
     diaSemana: 6,
     hora: 10,
@@ -197,7 +197,7 @@ export const MENSALISTAS: Mensalista[] = [
     id: 'm-juliana',
     jogadorId: 'u-juliana',
     jogadorNome: 'Juliana Reis',
-    telefone: '(11) 9 9765-4412',
+    telefone: '(31) 9 9765-4412',
     quadraId: 'q-areia-3',
     diaSemana: 3,
     hora: 18,
@@ -210,7 +210,7 @@ export const MENSALISTAS: Mensalista[] = [
     id: 'm-anderson',
     jogadorId: 'u-anderson',
     jogadorNome: 'Anderson Ribeiro',
-    telefone: '(11) 9 9188-6603',
+    telefone: '(31) 9 9188-6603',
     quadraId: 'q-areia-2',
     diaSemana: 5,
     hora: 22,
@@ -242,7 +242,7 @@ export const SOLICITACOES: Solicitacao[] = [
     id: 's-vinicius',
     jogadorId: 'u-vinicius',
     jogadorNome: 'Vinícius Lopes',
-    telefone: '(11) 9 9330-8821',
+    telefone: '(31) 9 9330-8821',
     quadraId: 'q-society-central',
     diaSemana: 2,
     hora: 19,
@@ -253,7 +253,7 @@ export const SOLICITACOES: Solicitacao[] = [
     id: 's-patricia',
     jogadorId: 'u-patricia',
     jogadorNome: 'Patrícia Gomes',
-    telefone: '(11) 9 8877-1245',
+    telefone: '(31) 9 8877-1245',
     quadraId: 'q-areia-1',
     diaSemana: 4,
     hora: 20,
@@ -264,7 +264,7 @@ export const SOLICITACOES: Solicitacao[] = [
     id: 's-fernanda',
     jogadorId: 'u-fernanda',
     jogadorNome: 'Fernanda Castro',
-    telefone: '(11) 9 9654-0098',
+    telefone: '(31) 9 9654-0098',
     quadraId: 'q-areia-2',
     diaSemana: 0,
     hora: 9,

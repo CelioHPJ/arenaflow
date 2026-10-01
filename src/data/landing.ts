@@ -132,7 +132,7 @@ export const passos: Passo[] = [
 
 export const inclusos = [
   'Reservas ilimitadas, sem taxa por agendamento',
-  'Pagamento no PIX com confirmação automática',
+  'Pagamento no PIX antes do jogo',
   'Gestão de mensalistas com cobrança mensal',
   'Painel financeiro e taxa de ocupação',
   'Até 3 quadras no plano inicial',
