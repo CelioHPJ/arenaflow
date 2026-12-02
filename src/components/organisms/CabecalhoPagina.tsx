@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { Avatar } from '@/components/atoms/Avatar'
 import { cn } from '@/lib/cn'
 import { useArena } from '@/store/arena'
-import { ESTABELECIMENTO } from '@/mock/seed'
 
 /**
  * Cabeçalho de todas as telas do painel: título à esquerda, ação da página e a
@@ -21,7 +20,8 @@ export function CabecalhoPagina({
   className?: string
 }) {
   const usuario = useArena((s) => s.usuario)
-  const nome = usuario?.nome ?? ESTABELECIMENTO.dono
+  const responsavel = useArena((s) => s.configuracoes.responsavel)
+  const nome = responsavel || usuario?.nome || 'Administrador'
 
   return (
     <header

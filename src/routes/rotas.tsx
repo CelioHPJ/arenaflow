@@ -15,6 +15,7 @@ import { Mensalistas } from '@/pages/admin/Mensalistas'
 import { Quadras } from '@/pages/admin/Quadras'
 import { Clientes } from '@/pages/admin/Clientes'
 import { Configuracoes } from '@/pages/admin/Configuracoes'
+import { MeuSite } from '@/pages/admin/MeuSite'
 
 export const rotasDoApp: RouteObject[] = [
   { index: true, element: <Login /> },
@@ -44,6 +45,7 @@ export const rotasDoApp: RouteObject[] = [
               { path: 'quadras', element: <Quadras /> },
               { path: 'clientes', element: <Clientes /> },
               { path: 'configuracoes', element: <Configuracoes /> },
+              { path: 'meu-site', element: <MeuSite /> },
               { path: '*', element: <Navigate to="/app/admin" replace /> },
             ],
           },

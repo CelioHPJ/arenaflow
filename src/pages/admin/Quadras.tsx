@@ -4,7 +4,9 @@ import {
   CircleCheckBig,
   Clock,
   Pause,
+  Pencil,
   Play,
+  Plus,
   Tag,
   Volleyball,
 } from 'lucide-react'
@@ -23,6 +25,7 @@ import type { Quadra } from '@/domain/tipos'
 import { livresHoje, reservaVale, useArena } from '@/store/arena'
 import { toast } from '@/store/toast'
 import { Metrica } from '@/components/molecules/Metrica'
+import { EditarQuadra } from '@/components/organisms/EditarQuadra'
 
 type Filtro = 'todas' | 'ativas' | 'pausadas'
 
@@ -34,6 +37,7 @@ export function Quadras() {
   const [alvo, setAlvo] = useState<Quadra | null>(null)
   const [motivo, setMotivo] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [edicao, setEdicao] = useState<{ quadra?: Quadra } | null>(null)
 
   useEffect(() => {
     document.title = 'Quadras · ArenaFlow'
@@ -81,7 +85,8 @@ export function Quadras() {
     <>
       <CabecalhoPagina
         titulo="Quadras"
-        subtitulo="Pausar uma quadra tira ela da agenda na hora. As reservas já confirmadas continuam valendo — combine com quem já pagou."
+        subtitulo="Cadastre suas quadras, ajuste os preços e defina os horários disponíveis para reserva."
+        acao={<Button size="sm" icon={<Plus aria-hidden className="size-4" />} onClick={() => setEdicao({})}>Nova quadra</Button>}
       />
 
       <ul className="mt-7 grid gap-px overflow-hidden rounded-l border border-hair bg-hair sm:grid-cols-2 xl:grid-cols-4">
@@ -212,6 +217,10 @@ export function Quadras() {
                     />
                   </dl>
 
+                  <Button variant="line" size="sm" className="mt-5 w-full" icon={<Pencil aria-hidden className="size-4" />} onClick={() => setEdicao({ quadra: q })}>
+                    Editar quadra
+                  </Button>
+
                   <div className="mt-auto flex items-center justify-between gap-3 pt-5">
                     <p className="min-w-0 flex-1 text-[12px] leading-snug text-ink-3">
                       {q.ativa
@@ -242,6 +251,8 @@ export function Quadras() {
           })}
         </ul>
       )}
+
+      {edicao && <EditarQuadra quadra={edicao.quadra} aoFechar={() => setEdicao(null)} />}
 
       <Modal
         aberto={!!alvo}

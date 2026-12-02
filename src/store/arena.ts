@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type {
   Bloqueio,
+  ConfiguracoesArena,
   EstadoSlot,
   Mensalista,
   Papel,
@@ -24,6 +25,7 @@ import {
   ADMIN_DEMO,
   BLOQUEIOS,
   CLIENTES_CADASTRADOS,
+  CONFIGURACOES_INICIAIS,
   JOGADOR_DEMO,
   MENSALISTAS,
   QUADRAS,
@@ -36,6 +38,16 @@ import { soDigitos } from '@/lib/format'
 /** Cancelamento sem custo até 3h antes do jogo. */
 export const HORAS_CANCELAMENTO_LIVRE = 3
 
+export type DadosQuadra = Omit<Quadra, 'id' | 'ativa' | 'motivoPausa'> & {
+  id?: string
+}
+
+const adminDemonstracao = (config: ConfiguracoesArena): Usuario => ({
+  ...ADMIN_DEMO,
+  nome: config.responsavel,
+  telefone: config.telefone,
+})
+
 /** As ações respondem na hora e o `sincronia.ts` grava no Supabase por trás;
  *  a espera só existe para a tela mostrar o loading de cada ação. */
 const espera = (ms = 700) => new Promise((r) => setTimeout(r, ms))
@@ -43,6 +55,7 @@ const espera = (ms = 700) => new Promise((r) => setTimeout(r, ms))
 interface ArenaState {
   carregando: boolean
   usuario: Usuario | null
+  configuracoes: ConfiguracoesArena
 
   quadras: Quadra[]
   reservas: Reserva[]
@@ -108,6 +121,8 @@ interface ArenaState {
   liberarBloqueio: (id: string) => Promise<void>
   encerrarPlano: (mensalistaId: string) => Promise<void>
   alternarQuadra: (quadraId: string, motivo?: string) => Promise<void>
+  salvarQuadra: (dados: DadosQuadra) => Promise<void>
+  salvarConfiguracoes: (dados: Partial<ConfiguracoesArena>) => Promise<void>
 
   /* ---- modo demonstração (andaime; ver src/dev/flag.ts) ---- */
   /** Troca o perfil logado na hora, sem passar pelo login. */
@@ -137,6 +152,7 @@ export const useArena = create<ArenaState>()(
     (set, get) => ({
       carregando: true,
       usuario: null,
+      configuracoes: CONFIGURACOES_INICIAIS,
 
       ...DADOS_INICIAIS,
 
@@ -151,7 +167,10 @@ export const useArena = create<ArenaState>()(
 
       entrar: async (nome, papel) => {
         await espera(750)
-        const base = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
+        const base =
+          papel === 'admin'
+            ? adminDemonstracao(get().configuracoes)
+            : JOGADOR_DEMO
         const limpo = nome.trim()
         const usuario: Usuario = limpo ? { ...base, nome: limpo } : base
         set({ usuario })
@@ -188,12 +207,16 @@ export const useArena = create<ArenaState>()(
       /* ---- modo demonstração (andaime; ver src/dev/flag.ts) ---- */
       // Sem `espera`: o atalho existe justamente para ser instantâneo.
       trocarPerfilDemo: (papel) => {
-        const usuario = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
+        const usuario =
+          papel === 'admin'
+            ? adminDemonstracao(get().configuracoes)
+            : JOGADOR_DEMO
         set({ usuario })
         return usuario
       },
 
-      restaurarDemo: () => set(DADOS_INICIAIS),
+      restaurarDemo: () =>
+        set({ ...DADOS_INICIAIS, configuracoes: CONFIGURACOES_INICIAIS }),
 
       /* ------------------------------------------------------------ jogador --- */
 
@@ -355,7 +378,11 @@ export const useArena = create<ArenaState>()(
         set((s) => ({
           solicitacoes: s.solicitacoes.map((x) =>
             x.id === id
-              ? { ...x, status: 'recusada', motivoRecusa: motivo?.trim() || undefined }
+              ? {
+                  ...x,
+                  status: 'recusada',
+                  motivoRecusa: motivo?.trim() || undefined,
+                }
               : x,
           ),
         }))
@@ -410,6 +437,89 @@ export const useArena = create<ArenaState>()(
         encerrar(set, get, mensalistaId)
       },
 
+      salvarConfiguracoes: async (dados) => {
+        await espera(450)
+        const anterior = get().configuracoes
+        try {
+          set({ configuracoes: { ...anterior, ...dados } })
+        } catch (erro) {
+          // Se a cota do navegador acabou, mantém a identidade anterior em uso.
+          try {
+            set({ configuracoes: anterior })
+          } catch {
+            /* A restauração em memória já foi aplicada. */
+          }
+          throw erro
+        }
+      },
+
+      salvarQuadra: async (dados) => {
+        await espera(450)
+        const s = get()
+        const existente = s.quadras.find((q) => q.id === dados.id)
+        if (dados.id && !existente)
+          throw new Error(
+            'Esta quadra não está mais disponível. Atualize a página.',
+          )
+        if (
+          !dados.nome.trim() ||
+          !Number.isFinite(dados.precoHora) ||
+          dados.precoHora <= 0 ||
+          !Number.isInteger(dados.abre) ||
+          !Number.isInteger(dados.fecha) ||
+          dados.abre < 0 ||
+          dados.fecha > 23 ||
+          dados.abre > dados.fecha
+        )
+          throw new Error(
+            'Confira o nome, o preço e o horário de funcionamento.',
+          )
+
+        // Uma mudança de expediente não pode esconder compromissos existentes.
+        const foraDoExpediente = (hora: number, duracao = 1) =>
+          hora < dados.abre || hora + duracao - 1 > dados.fecha
+        const dia = iso(hoje())
+        const conflito =
+          existente &&
+          (s.reservas.some(
+            (r) =>
+              r.quadraId === existente.id &&
+              r.data >= dia &&
+              reservaVale(r) &&
+              foraDoExpediente(r.hora, r.duracao),
+          ) ||
+            s.bloqueios.some(
+              (b) =>
+                b.quadraId === existente.id &&
+                b.data >= dia &&
+                foraDoExpediente(b.hora),
+            ) ||
+            s.mensalistas.some(
+              (m) =>
+                m.quadraId === existente.id &&
+                m.status !== 'encerrado' &&
+                foraDoExpediente(m.hora),
+            ))
+        if (conflito)
+          throw new Error(
+            'Há reservas, bloqueios ou mensalistas fora do novo expediente. Mantenha esses horários ou ajuste os compromissos antes de salvar.',
+          )
+
+        const quadra: Quadra = {
+          ...dados,
+          id: existente?.id ?? novoId('q'),
+          nome: dados.nome.trim(),
+          descricao: dados.descricao.trim(),
+          ativa: existente?.ativa ?? true,
+          motivoPausa: existente?.motivoPausa,
+        }
+        set((st) => ({
+          quadras: existente
+            ? st.quadras.map((q) => (q.id === quadra.id ? quadra : q))
+            : [...st.quadras, quadra],
+        }))
+      },
+
       alternarQuadra: async (quadraId, motivo) => {
         await espera(450)
         set((s) => ({
@@ -428,15 +538,27 @@ export const useArena = create<ArenaState>()(
       },
     }),
     {
-      /* Os dados ficam no Supabase (ver `sincronia.ts`); no navegador só fica
-         quem está logado neste aparelho. */
+      /* Coleções ficam no Supabase. Sessão e personalização da apresentação
+         ficam neste navegador, sem exigir novas tabelas para a demonstração. */
       name: 'arenaflow-demo',
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ usuario: s.usuario }),
+      partialize: (s) => ({
+        usuario: s.usuario,
+        configuracoes: s.configuracoes,
+      }),
       // Descarta o que versões antigas guardavam aqui (reservas, quadras…).
       merge: (salvo, atual) => ({
         ...atual,
         usuario: (salvo as Partial<ArenaState> | undefined)?.usuario ?? null,
+        configuracoes: {
+          ...CONFIGURACOES_INICIAIS,
+          ...(salvo as Partial<ArenaState> | undefined)?.configuracoes,
+          aparencia: {
+            ...CONFIGURACOES_INICIAIS.aparencia,
+            ...(salvo as Partial<ArenaState> | undefined)?.configuracoes
+              ?.aparencia,
+          },
+        },
       }),
     },
   ),
@@ -538,8 +660,9 @@ export function slotsDoDia(
 
 /** Quantos horários livres a quadra ainda tem hoje. */
 export function livresHoje(s: Arena, quadraId: string) {
-  return slotsDoDia(s, quadraId, iso(hoje())).filter((x) => x.estado === 'livre')
-    .length
+  return slotsDoDia(s, quadraId, iso(hoje())).filter(
+    (x) => x.estado === 'livre',
+  ).length
 }
 
 export function minhasReservas(s: Arena, usuarioId: string) {
@@ -560,13 +683,17 @@ export function minhasReservas(s: Arena, usuarioId: string) {
 }
 
 export const meuPlano = (s: Arena, usuarioId: string) =>
-  s.mensalistas.find((m) => m.jogadorId === usuarioId && m.status !== 'encerrado')
+  s.mensalistas.find(
+    (m) => m.jogadorId === usuarioId && m.status !== 'encerrado',
+  )
 
 export const minhaSolicitacao = (s: Arena, usuarioId: string) =>
-  s.solicitacoes.find((x) => x.jogadorId === usuarioId && x.status === 'pendente')
+  s.solicitacoes.find(
+    (x) => x.jogadorId === usuarioId && x.status === 'pendente',
+  )
 
-export const podeCancelar = (r: Reserva) =>
-  horasAte(r.data, r.hora) >= HORAS_CANCELAMENTO_LIVRE
+export const podeCancelar = (r: Reserva, horas = HORAS_CANCELAMENTO_LIVRE) =>
+  horasAte(r.data, r.hora) >= horas
 
 export const solicitacoesPendentes = (s: Arena) =>
   s.solicitacoes.filter((x) => x.status === 'pendente')

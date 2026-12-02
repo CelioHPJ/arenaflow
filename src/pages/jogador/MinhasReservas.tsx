@@ -22,7 +22,6 @@ import {
 } from '@/domain/datas'
 import type { Reserva, StatusPlano } from '@/domain/tipos'
 import {
-  HORAS_CANCELAMENTO_LIVRE,
   faturaDoMes,
   meuPlano,
   minhaSolicitacao,
@@ -44,6 +43,7 @@ const selosPlano: Record<StatusPlano, { tom: Tom; rotulo: string }> = {
 export function MinhasReservas() {
   const estado = useArena((s) => s)
   const usuario = estado.usuario
+  const horasCancelamento = estado.configuracoes.horasCancelamento
   const cancelar = useArena((s) => s.cancelarReserva)
 
   const [paraCancelar, setParaCancelar] = useState<Reserva | null>(null)
@@ -87,7 +87,7 @@ export function MinhasReservas() {
           Minhas reservas
         </h1>
         <p className="mt-2 text-[14.5px] text-ink-2">
-          Cancelamento sem custo até {HORAS_CANCELAMENTO_LIVRE} horas antes do
+          Cancelamento sem custo até {horasCancelamento} horas antes do
           jogo.
         </p>
       </header>
@@ -194,7 +194,7 @@ export function MinhasReservas() {
         ) : (
           <ul className="mt-3 grid gap-px overflow-hidden rounded-l border border-hair bg-hair">
             {proximas.map((r) => {
-              const cancelavel = podeCancelar(r)
+              const cancelavel = podeCancelar(r, horasCancelamento)
               const faltam = Math.max(0, Math.floor(horasAte(r.data, r.hora)))
               return (
                 <LinhaReserva
@@ -318,7 +318,7 @@ export function MinhasReservas() {
               </div>
             </dl>
             <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">
-              Como falta mais de {HORAS_CANCELAMENTO_LIVRE} horas para o jogo, o
+              Dentro do prazo de cancelamento, até {horasCancelamento} horas antes do jogo, o
               valor é devolvido integralmente no PIX de origem.
             </p>
           </>

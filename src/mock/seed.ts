@@ -1,5 +1,6 @@
 import type {
   Bloqueio,
+  ConfiguracoesArena,
   Fatura,
   Mensalista,
   Quadra,
@@ -21,6 +22,32 @@ export const ESTABELECIMENTO = {
   nome: 'Arena Vila Nova',
   cidade: 'Belo Horizonte, MG',
   dono: 'Marcelo Andrade',
+}
+
+export const CONFIGURACOES_INICIAIS: ConfiguracoesArena = {
+  nome: ESTABELECIMENTO.nome,
+  cidade: ESTABELECIMENTO.cidade,
+  responsavel: ESTABELECIMENTO.dono,
+  telefone: '(31) 9 9876-0000',
+  chavePix: 'arenavilanova@pix.com.br',
+  horasCancelamento: 3,
+  avisoSolicitacao: true,
+  avisoAtraso: true,
+  resumoDiario: false,
+  aparencia: {
+    logo: '',
+    capa: 'https://images.unsplash.com/photo-1530869685324-333806073961?auto=format&fit=crop&w=1600&q=80',
+    cor: '#086ABC',
+    tema: 'noturno',
+    fonte: 'esportiva',
+    estilo: 'imersivo',
+    titulo: 'Seu próximo jogo começa aqui.',
+    descricao:
+      'Reúna a turma, escolha sua quadra e garanta o melhor horário. A gente cuida do espaço, vocês fazem o jogo.',
+    endereco: '',
+    instagram: '',
+    comodidades: ['Estacionamento', 'Vestiários', 'Iluminação noturna'],
+  },
 }
 
 /* ------------------------------------------------------------------ pessoas */
@@ -331,7 +358,9 @@ function reservasAvulsas(): Reserva[] {
   let n = 0
 
   const primeiroDoMes = new Date(base.getFullYear(), base.getMonth(), 1)
-  const inicio = Math.round((primeiroDoMes.getTime() - base.getTime()) / 86_400_000)
+  const inicio = Math.round(
+    (primeiroDoMes.getTime() - base.getTime()) / 86_400_000,
+  )
 
   const ocupado = new Set<string>()
 
@@ -382,7 +411,8 @@ function reservasAvulsas(): Reserva[] {
         const chance = (nobre ? 0.82 : 0.16) * futuro
         if (rand() > chance) continue
 
-        const [jogadorId, jogadorNome] = CLIENTES[Math.floor(rand() * CLIENTES.length)]
+        const [jogadorId, jogadorNome] =
+          CLIENTES[Math.floor(rand() * CLIENTES.length)]
         ocupado.add(chave)
         out.push({
           id: `r-${n++}`,
@@ -432,7 +462,10 @@ function reservasDeMensalistas(): Reserva[] {
   return out
 }
 
-export const RESERVAS: Reserva[] = [...reservasAvulsas(), ...reservasDeMensalistas()]
+export const RESERVAS: Reserva[] = [
+  ...reservasAvulsas(),
+  ...reservasDeMensalistas(),
+]
 
 /* ---------------------------------------------------------------- bloqueios */
 

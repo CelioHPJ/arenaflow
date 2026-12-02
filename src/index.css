@@ -24,6 +24,7 @@
 
   /* ---- marca ---- */
   --color-brand: oklch(0.52 0.152 252); /* ação, seleção  (branco 5.5:1) */
+  --color-on-brand: #fff;
   --color-brand-hi: oklch(0.64 0.15 252); /* hover, foco */
   --color-brand-soft: oklch(0.29 0.055 252); /* tinta de fundo */
   --color-brand-ink: oklch(0.82 0.09 252); /* texto sobre brand-soft */
@@ -74,6 +75,29 @@
     font-stretch: 100%;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  [data-arena] :is(h1, h2, h3) {
+    font-family: var(--arena-font-titulo, var(--font-sans));
+  }
+
+  /* Os controles existentes também acompanham cores de marca muito claras. */
+  [data-arena] .bg-brand {
+    --color-white: var(--color-on-brand);
+  }
+
+  .arena-apresentacao {
+    container-type: inline-size;
+  }
+
+  @container (min-width: 640px) {
+    .arena-apresentacao .arena-chamada {
+      --arena-tamanho-titulo: 48px;
+    }
+
+    .arena-apresentacao .arena-layout-dividido {
+      grid-template-columns: 1.2fr 1fr;
+    }
   }
 
   h1,

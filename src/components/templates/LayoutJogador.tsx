@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { CalendarCheck, LogOut, Search, User } from 'lucide-react'
-import { Logo } from '@/components/atoms/Logo'
+import { IdentidadeArena } from '@/components/molecules/IdentidadeArena'
+import { estiloArena } from '@/lib/aparencia'
 import { Button } from '@/components/atoms/Button'
 import { cn } from '@/lib/cn'
 import { useArena, minhasReservas } from '@/store/arena'
@@ -19,7 +20,9 @@ export function LayoutJogador() {
   const estado = useArena((s) => s)
   const sair = useArena((s) => s.sair)
 
-  const proximas = usuario ? minhasReservas(estado, usuario.id).proximas.length : 0
+  const proximas = usuario
+    ? minhasReservas(estado, usuario.id).proximas.length
+    : 0
 
   // A barra de abas ocupa o rodapé no celular: os avisos sobem para não sumir.
   useEffect(() => {
@@ -31,13 +34,20 @@ export function LayoutJogador() {
   }, [])
 
   return (
-    <div className="min-h-dvh bg-bg pb-[76px] sm:pb-0">
+    <div
+      data-arena
+      style={estiloArena(estado.configuracoes.aparencia)}
+      className="min-h-dvh bg-bg pb-[76px] text-ink md:pb-0"
+    >
       <header className="sticky top-0 z-[30] border-b border-hair bg-bg/88 backdrop-blur-xl">
         <div className="mx-auto flex h-[60px] max-w-[1080px] items-center gap-3 px-4 sm:px-6">
-          <Logo markClassName="size-7" />
+          <IdentidadeArena config={estado.configuracoes} compacta />
 
           {/* No desktop as abas moram no topo; no celular, embaixo. */}
-          <nav aria-label="Seções" className="ml-6 hidden items-center gap-1 sm:flex">
+          <nav
+            aria-label="Seções"
+            className="ml-6 hidden items-center gap-1 md:flex"
+          >
             {abas.map((a) => (
               <NavLink
                 key={a.para}
@@ -62,7 +72,7 @@ export function LayoutJogador() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden text-right sm:block">
+            <span className="hidden text-right md:block">
               <span className="block text-[13px] leading-tight font-semibold text-ink">
                 {usuario?.nome}
               </span>
@@ -81,7 +91,7 @@ export function LayoutJogador() {
                 navegar('/app', { replace: true })
               }}
             >
-              <span className="hidden sm:inline">Sair</span>
+              <span className="hidden md:inline">Sair</span>
             </Button>
           </div>
         </div>
@@ -94,7 +104,7 @@ export function LayoutJogador() {
       {/* Abas fixas do celular */}
       <nav
         aria-label="Seções"
-        className="fixed inset-x-0 bottom-0 z-[30] border-t border-hair bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-[30] border-t border-hair bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
       >
         <ul className="flex">
           {abas.map((a) => (
@@ -122,7 +132,9 @@ export function LayoutJogador() {
                         </span>
                       )}
                     </span>
-                    <span className="text-[11px] font-semibold">{a.rotulo}</span>
+                    <span className="text-[11px] font-semibold">
+                      {a.rotulo}
+                    </span>
                   </>
                 )}
               </NavLink>

@@ -5,6 +5,7 @@ import { Button } from '@/components/atoms/Button'
 import { money } from '@/lib/format'
 import { codigoPix } from '@/lib/pix'
 import { toast } from '@/store/toast'
+import { useArena } from '@/store/arena'
 import { QrCode as QrPix } from '@/components/atoms/QrCode'
 
 interface Props {
@@ -33,10 +34,11 @@ export function ModalPix({
 }: Props) {
   const [copiado, setCopiado] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
+  const { chavePix, nome, cidade } = useArena((s) => s.configuracoes)
 
   const codigo = useMemo(
-    () => codigoPix({ valor, txid: referencia }),
-    [valor, referencia],
+    () => codigoPix({ valor, txid: referencia, chave: chavePix, nome, cidade: cidade.split(',')[0].trim() }),
+    [valor, referencia, chavePix, nome, cidade],
   )
 
   async function copiar() {

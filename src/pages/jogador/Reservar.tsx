@@ -6,8 +6,8 @@ import { EstadoVazio } from '@/components/molecules/EstadoVazio'
 import { cn } from '@/lib/cn'
 import { livresHoje, useArena } from '@/store/arena'
 import type { Esporte } from '@/domain/tipos'
-import { ESTABELECIMENTO } from '@/mock/seed'
 import { CardQuadra } from '@/components/organisms/CardQuadra'
+import { ApresentacaoArena } from '@/components/organisms/ApresentacaoArena'
 
 type Filtro = 'todos' | Esporte
 
@@ -21,14 +21,15 @@ export function Reservar() {
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const estado = useArena((s) => s)
   const quadras = estado.quadras
+  const estabelecimento = estado.configuracoes
   // A vitrine mora tanto no link público `/reservar` quanto na área logada
   // `/app/reservar` — os links para a quadra precisam respeitar de onde veio.
   const location = useLocation()
   const base = location.pathname.startsWith('/app') ? '/app' : ''
 
   useEffect(() => {
-    document.title = 'Reservar · ArenaFlow'
-  }, [])
+    document.title = `Reservar · ${estabelecimento.nome}`
+  }, [estabelecimento.nome])
 
   const visiveis = useMemo(() => {
     const lista =
@@ -39,14 +40,9 @@ export function Reservar() {
 
   return (
     <>
-      <header>
-        <h1 className="display-sm text-[26px] text-ink sm:text-[30px]">
-          Onde você joga hoje?
-        </h1>
-        <p className="mt-2 text-[14.5px] text-ink-2">
-          {ESTABELECIMENTO.nome} · {ESTABELECIMENTO.cidade}
-        </p>
-      </header>
+      <ApresentacaoArena config={estabelecimento} />
+
+      <h2 id="quadras" className="mt-8 scroll-mt-24 text-[22px] font-bold text-ink">Escolha sua quadra</h2>
 
       <div
         role="tablist"

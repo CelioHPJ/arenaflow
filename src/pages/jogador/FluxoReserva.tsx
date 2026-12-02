@@ -452,7 +452,7 @@ export function FluxoReserva() {
         </dl>
 
         <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">
-          Cancelamento sem custo até 3 horas antes do jogo.
+          Cancelamento sem custo até {estado.configuracoes.horasCancelamento} horas antes do jogo.
         </p>
       </Modal>
 

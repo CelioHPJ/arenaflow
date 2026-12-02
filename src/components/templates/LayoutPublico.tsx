@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { CalendarCheck, LogIn, User } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
-import { Logo } from '@/components/atoms/Logo'
+import { IdentidadeArena } from '@/components/molecules/IdentidadeArena'
+import { estiloArena } from '@/lib/aparencia'
+import { Skeleton } from '@/components/atoms/Skeleton'
 import { ModalEntrar } from '@/components/organisms/ModalEntrar'
 import { useArena } from '@/store/arena'
-import { ESTABELECIMENTO } from '@/mock/seed'
 
 /**
  * Casca de quem chega pelo link público (WhatsApp, Instagram) sem estar
@@ -20,17 +21,26 @@ import { ESTABELECIMENTO } from '@/mock/seed'
  * sem precisar passar pelo login de novo.
  */
 export function LayoutPublico() {
+  const estabelecimento = useArena((s) => s.configuracoes)
   const usuario = useArena((s) => s.usuario)
+  const carregando = useArena((s) => s.carregando)
   const [entrando, setEntrando] = useState(false)
 
   return (
-    <div className="min-h-dvh bg-bg">
+    <div
+      data-arena
+      style={estiloArena(estabelecimento.aparencia)}
+      className="min-h-dvh bg-bg text-ink"
+    >
       <header className="sticky top-0 z-[30] border-b border-hair bg-bg/88 backdrop-blur-xl">
         <div className="mx-auto flex h-[60px] max-w-[1080px] items-center gap-3 px-4 sm:px-6">
-          <Logo markClassName="size-7" />
-          <span className="hidden truncate text-[13px] text-ink-3 sm:inline">
-            {ESTABELECIMENTO.nome} · {ESTABELECIMENTO.cidade}
-          </span>
+          <Link
+            to="/reservar"
+            aria-label={`Página da ${estabelecimento.nome}`}
+            className="min-w-0 flex-1"
+          >
+            <IdentidadeArena config={estabelecimento} />
+          </Link>
 
           {!usuario && (
             <Button
@@ -71,8 +81,32 @@ export function LayoutPublico() {
       </header>
 
       <main className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
-        <Outlet />
+        {carregando ? (
+          <div
+            role="status"
+            aria-label="Carregando horários"
+            className="grid gap-5"
+          >
+            <span className="sr-only">Carregando quadras e horários…</span>
+            <Skeleton className="h-9 w-64 max-w-full" />
+            <Skeleton className="h-5 w-48" />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-72 rounded-l" />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <Outlet />
+        )}
       </main>
+
+      <footer className="mx-auto max-w-[1080px] border-t border-hair px-4 py-6 text-center text-[11px] text-ink-3">
+        {estabelecimento.nome} · Reservas com{' '}
+        <Link to="/" className="font-semibold hover:text-ink">
+          ArenaFlow
+        </Link>
+      </footer>
 
       <ModalEntrar aberto={entrando} aoFechar={() => setEntrando(false)} />
     </div>

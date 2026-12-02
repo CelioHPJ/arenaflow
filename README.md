@@ -1,24 +1,38 @@
 # ArenaFlow
 
-Protótipo de frontend do ArenaFlow — sistema de agendamento e gestão para
-quadras esportivas (vôlei de areia, society). Sem back-end: os dados são
-simulados em memória.
+Demonstração comercial do ArenaFlow — sistema de agendamento e gestão para
+quadras esportivas (vôlei de areia e society). O frontend usa dados de exemplo
+compartilhados pelo Supabase, com sincronização entre aparelhos. Login,
+pagamentos e avisos de WhatsApp continuam simulados.
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # typecheck + build de produção
+npm run lint     # análise estática
 ```
+
+Para conectar a demonstração, configure `VITE_SUPABASE_URL` e
+`VITE_SUPABASE_PUBLISHABLE_KEY` (ou a chave legada `VITE_SUPABASE_ANON_KEY`) no
+`.env.local`. O esquema usado está em `supabase/schema.sql`. Não coloque chaves
+secretas no frontend. A configuração de hospedagem na Vercel já inclui as
+reescritas das rotas da SPA.
 
 ## Rotas
 
 | Rota | O que é | Etapa |
 | --- | --- | --- |
 | `/` | Landing page comercial | ✅ entregue |
+| `/reservar` · `/reservar/:quadraId` | Link público, com identificação depois da escolha do horário | ✅ entregue |
 | `/app` | Tela de login (perfil de teste: jogador ou dono) | ✅ entregue |
 | `/app/reservar` · `/app/reservas` · `/app/perfil` | Área do jogador | ✅ entregue |
 | `/app/reservar/:quadraId` | Fluxo de reserva: dia, horário, PIX | ✅ entregue |
-| `/app/admin` | Painel do dono da quadra (protegido) | 5 |
+| `/app/admin` | Dashboard do dono da quadra | ✅ entregue |
+| `/app/admin/agenda` · `/app/admin/solicitacoes` | Agenda e aprovação de horários fixos | ✅ entregue |
+| `/app/admin/mensalistas` · `/app/admin/clientes` | Planos, faturas e diretório de clientes | ✅ entregue |
+| `/app/admin/quadras` | Cadastro, edição, pausa e reativação de quadras | ✅ entregue |
+| `/app/admin/configuracoes` | Personalização local da demonstração | ✅ entregue |
+| `/app/admin/meu-site` | Logo, capa, cores, temas e apresentação da arena com prévia | ✅ entregue |
 
 Sem sessão, qualquer rota interna volta para `/app`. Jogador que tentar abrir
 `/app/admin` é devolvido para a própria área com um aviso.
@@ -63,6 +77,7 @@ src/
   mock/seed.ts           dados iniciais, gerados em relação à data de hoje
   store/
     arena.ts             estado global + ações + leituras derivadas
+    sincronia.ts         persistência das coleções + Supabase Realtime
     toast.ts             avisos globais
   lib/                   cn, formatação pt-BR (moeda, máscara de celular), PIX
   dev/                   modo demonstração (andaime removível, ver dev/flag.ts)
@@ -70,21 +85,71 @@ src/
 
 ### Estado global
 
-`useArena` (Zustand) guarda usuário logado, quadras, reservas, bloqueios,
-mensalistas, solicitações e clientes. O estado é salvo no `localStorage`
-(chave `arenaflow-demo`) para sobreviver a um F5, mas só vale no mesmo dia: os
-dados de exemplo são gerados em relação a hoje. O "Modo dev" tem um atalho para
-restaurar os dados de exemplo. As ações simulam ida ao servidor com um
-atraso curto, para os botões terem estado de carregamento de verdade.
+`useArena` (Zustand) guarda usuário logado, configurações, quadras, reservas,
+bloqueios, mensalistas, solicitações e clientes. As seis coleções são gravadas
+no Supabase e acompanhadas por Realtime; a sessão e as configurações ficam no
+`localStorage` deste navegador (chave `arenaflow-demo`). A personalização não
+é compartilhada com outros aparelhos.
+
+Os dados de exemplo são gerados em relação a hoje e o banco é restaurado no
+primeiro acesso de cada dia. O menu **Demonstração** também permite restaurar
+os dados: essa ação afeta as coleções em todos os aparelhos e restaura as
+configurações no navegador atual. As ações têm uma espera curta para mostrar
+os estados de carregamento.
 
 Leituras derivadas moram no mesmo arquivo como funções puras — `slotsDoDia`,
 `minhasReservas`, `meuPlano`, `metricas`, `podeCancelar`. Duas distinções
 importam: `reservaAtiva` (interna) é o que ainda vai acontecer; `reservaVale` é
 tudo que não foi cancelado, e é o que conta para agenda e relatórios.
 
-Regra de negócio embutida: cancelamento sem custo até **3 horas** antes do jogo
-(`HORAS_CANCELAMENTO_LIVRE`).
+O prazo de cancelamento começa em **3 horas** e pode ser alterado em
+Configurações. Nome, cidade, responsável e chave Pix salvos são usados nas
+telas da demonstração e no código copia e cola. O QR é ilustrativo. Salvar
+preferências de avisos não dispara mensagens reais.
+
+Em **Meu site**, o dono personaliza o nome e a cidade, envia seu logo e uma
+foto de capa, escolhe cor, tema claro ou noturno e tipografia, e monta a
+apresentação da página de reservas. Há duas composições: foto em destaque ou
+texto e foto lado a lado. Chamada, descrição, endereço, Instagram e comodidades
+completam a identidade. A prévia usa as alterações antes de salvar; o logo, a
+cor, o tema e a tipografia salvos também são aplicados ao painel e à área do
+jogador. A landing comercial mantém a marca ArenaFlow.
+
+As imagens são guardadas neste navegador na demonstração (PNG, JPG ou WebP;
+logo até 300 KB, capa até 1 MB). A identidade ainda não é distribuída para
+outros navegadores. O isolamento entre arenas e a publicação da identidade
+para todos os jogadores ficam para a integração de produção.
+
+Editar o preço de uma quadra preserva os valores das reservas e planos já
+combinados. Mudanças de expediente são impedidas se excluírem horários de
+reservas futuras, bloqueios ou mensalistas ativos.
 
 A identidade visual está documentada em [DESIGN.md](./DESIGN.md). Leia antes de
 criar tela nova — a landing e o sistema compartilham os mesmos tokens e
 componentes.
+
+## Roteiro de apresentação — cerca de 5 minutos
+
+1. **Prepare a visita.** Abra `/app`, selecione o perfil do dono e use os dados
+   de exemplo. Em **Meu site**, personalize a marca, a capa e o tema para
+   mostrar como cada arena pode ter sua própria identidade.
+   Evite restaurar os dados enquanto outra apresentação estiver acontecendo.
+2. **Mostre o resultado para o dono.** No painel, destaque a agenda, as
+   reservas e os mensalistas. Use o botão **Link de reserva** para copiar o
+   endereço e abrir a experiência do cliente em outro aparelho ou janela
+   anônima. Para usar o celular, compartilhe o endereço hospedado da demo.
+3. **Faça uma reserva como cliente.** No link público, escolha uma quadra, o
+   dia de amanhã e um horário livre. Informe nome e WhatsApp fictícios e
+   confirme o PIX simulado em **Já paguei**.
+4. **Volte para o painel.** Mostre a reserva na agenda. Apresente também uma
+   reserva de balcão e o bloqueio de um horário para manutenção. No mesmo
+   navegador, use o menu Demonstração para alternar os perfis.
+5. **Mostre a recorrência.** Aprove uma solicitação de horário fixo e confira
+   o plano em Mensalistas. Explique como a organização dos horários e das
+   cobranças reduz o trabalho manual da arena.
+
+Use somente dados fictícios. As políticas atuais do banco dão acesso público
+às coleções para viabilizar a demonstração. Antes de operar com clientes
+reais, será necessário implementar autenticação, autorização por arena,
+validação de disponibilidade no servidor e confirmação real dos pagamentos.
+Não há cobrança ou envio automático de WhatsApp nesta versão.

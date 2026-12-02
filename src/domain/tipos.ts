@@ -2,6 +2,33 @@ export type Papel = 'jogador' | 'admin'
 
 export type Esporte = 'areia' | 'society'
 
+export interface AparenciaArena {
+  logo: string
+  capa: string
+  cor: string
+  tema: 'noturno' | 'claro'
+  fonte: 'esportiva' | 'classica'
+  estilo: 'imersivo' | 'essencial'
+  titulo: string
+  descricao: string
+  endereco: string
+  instagram: string
+  comodidades: string[]
+}
+
+export interface ConfiguracoesArena {
+  nome: string
+  cidade: string
+  responsavel: string
+  telefone: string
+  chavePix: string
+  horasCancelamento: number
+  avisoSolicitacao: boolean
+  avisoAtraso: boolean
+  resumoDiario: boolean
+  aparencia: AparenciaArena
+}
+
 export interface Usuario {
   id: string
   nome: string

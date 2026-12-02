@@ -97,7 +97,7 @@ export function Perfil() {
       <header>
         <h1 className="display-sm text-[26px] text-ink sm:text-[30px]">Perfil</h1>
         <p className="mt-2 text-[14.5px] text-ink-2">
-          Seus dados e o seu plano na Arena Vila Nova.
+          Seus dados e o seu plano na {estado.configuracoes.nome}.
         </p>
       </header>
 

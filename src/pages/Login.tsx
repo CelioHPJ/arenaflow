@@ -2,13 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ShieldCheck, Volleyball } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
-import { Logo } from '@/components/atoms/Logo'
+import { IdentidadeArena } from '@/components/molecules/IdentidadeArena'
+import { estiloArena } from '@/lib/aparencia'
 import { cn } from '@/lib/cn'
 import { mascaraTelefone, soDigitos } from '@/lib/format'
 import { toast } from '@/store/toast'
 import { useArena } from '@/store/arena'
 import type { Papel } from '@/domain/tipos'
-import { ADMIN_DEMO, ESTABELECIMENTO, JOGADOR_DEMO } from '@/mock/seed'
+import { ADMIN_DEMO, JOGADOR_DEMO } from '@/mock/seed'
 import { fotos, img } from '@/data/landing'
 
 const perfis: {
@@ -38,6 +39,7 @@ const perfis: {
 const pareceTelefone = (v: string) => /^[\d\s()+-]+$/.test(v.trim())
 
 export function Login() {
+  const estabelecimento = useArena((s) => s.configuracoes)
   const navegar = useNavigate()
   const entrar = useArena((s) => s.entrar)
   const entrarPorWhatsapp = useArena((s) => s.entrarPorWhatsapp)
@@ -49,7 +51,9 @@ export function Login() {
   const [erro, setErro] = useState<string>()
 
   const perfil = perfis.find((p) => p.papel === papel)!
-  const sugestao = papel === 'admin' ? ADMIN_DEMO : JOGADOR_DEMO
+  const sugestao = papel === 'admin'
+    ? { ...ADMIN_DEMO, nome: estabelecimento.responsavel }
+    : JOGADOR_DEMO
 
   useEffect(() => {
     document.title = 'Entrar · ArenaFlow'
@@ -87,14 +91,14 @@ export function Login() {
     toast.ok(
       `Bem-vindo, ${u.nome.split(' ')[0]}`,
       papel === 'admin'
-        ? `Painel da ${ESTABELECIMENTO.nome}.`
+        ? `Painel da ${estabelecimento.nome}.`
         : 'Escolha a quadra e o horário para começar.',
     )
     navegar(perfil.destino, { replace: true })
   }
 
   return (
-    <main className="grain relative grid min-h-dvh place-items-center overflow-hidden bg-void px-5 py-10">
+    <main data-arena style={estiloArena(estabelecimento.aparencia)} className="grain relative grid min-h-dvh place-items-center overflow-hidden bg-void px-5 py-10">
       <div aria-hidden className="absolute inset-0">
         <img
           src={img(fotos.hero, 1400)}
@@ -107,11 +111,11 @@ export function Login() {
 
       <div className="relative w-full max-w-[440px]">
         <div className="flex flex-col items-center text-center">
-          <Logo markClassName="size-9" className="gap-3" />
+          <IdentidadeArena config={estabelecimento} />
           <p className="mt-4 text-[14.5px] leading-snug text-ink-2">
-            Agenda da <span className="text-ink">{ESTABELECIMENTO.nome}</span>
+            Agenda da <span className="text-ink">{estabelecimento.nome}</span>
           </p>
-          <p className="mt-1 text-[13px] text-ink-3">{ESTABELECIMENTO.cidade}</p>
+          <p className="mt-1 text-[13px] text-ink-3">{estabelecimento.cidade}</p>
         </div>
 
         <form

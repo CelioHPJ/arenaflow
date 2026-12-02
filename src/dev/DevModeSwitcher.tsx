@@ -31,7 +31,7 @@ const perfis = [
   },
   {
     papel: 'admin' as Papel,
-    rotulo: 'Ver como Admin',
+    rotulo: 'Ver como Dono da quadra',
     usuario: ADMIN_DEMO,
     destino: '/app/admin',
     icone: ShieldCheck,
@@ -41,6 +41,7 @@ const perfis = [
 export function DevModeSwitcher() {
   const navegar = useNavigate()
   const usuario = useArena((s) => s.usuario)
+  const responsavel = useArena((s) => s.configuracoes.responsavel)
   const trocarPerfilDemo = useArena((s) => s.trocarPerfilDemo)
   const restaurarDemo = useArena((s) => s.restaurarDemo)
   const [aberto, setAberto] = useState(false)
@@ -87,7 +88,7 @@ export function DevModeSwitcher() {
 
     // Indo PARA o admin dá para trocar na hora: o guarda deixa passar.
     // Saindo do admin, quem aplica a troca é o efeito acima, já na rota nova.
-    if (perfil.papel === 'admin') {
+    if (perfil.papel === 'admin' || usuario?.papel !== 'admin') {
       trocarPerfilDemo(perfil.papel)
       navegar(perfil.destino, { replace: true })
     } else {
@@ -95,7 +96,7 @@ export function DevModeSwitcher() {
       setPendente(perfil)
     }
     toast.info(
-      `Agora você é ${perfil.usuario.nome}`,
+      `Agora você é ${perfil.papel === 'admin' ? responsavel : perfil.usuario.nome}`,
       perfil.papel === 'admin'
         ? 'Visão do dono da quadra.'
         : 'Visão de quem reserva horário.',
@@ -153,7 +154,7 @@ export function DevModeSwitcher() {
                         ativo ? 'text-brand-ink/70' : 'text-ink-3',
                       )}
                     >
-                      {p.usuario.nome}
+                      {p.papel === 'admin' ? responsavel : p.usuario.nome}
                     </span>
                   </span>
                   {ativo && (
@@ -182,10 +183,10 @@ export function DevModeSwitcher() {
         onClick={() => setAberto((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={aberto}
-        aria-label="Modo dev"
+        aria-label="Demonstração"
         className={cn(
           // No celular, só o ícone: o selo inteiro cobria botões e listas.
-          'flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-dashed p-2.5 sm:py-2 sm:pr-2.5 sm:pl-3',
+          'flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed p-2.5 sm:py-2 sm:pr-2.5 sm:pl-3',
           'bg-surface/95 backdrop-blur-sm transition-colors duration-200 ease-out-quint',
           aberto
             ? 'border-ink-3 text-ink'
@@ -194,7 +195,7 @@ export function DevModeSwitcher() {
       >
         <Wrench aria-hidden strokeWidth={1.8} className="size-[15px] shrink-0" />
         <span className="hidden text-[11px] font-bold tracking-[0.09em] uppercase sm:inline">
-          Modo dev
+          Demonstração
         </span>
         <ChevronUp
           aria-hidden
@@ -210,7 +211,7 @@ export function DevModeSwitcher() {
         aberto={confirmandoRestaurar}
         aoFechar={() => setConfirmandoRestaurar(false)}
         titulo="Restaurar os dados de exemplo?"
-        descricao="Apaga as reservas, planos e clientes criados na demonstração — em todos os aparelhos, não só neste."
+        descricao="Apaga as reservas, planos e clientes criados na demonstração em todos os aparelhos. Também restaura a personalização deste navegador."
         rodape={
           <>
             <Button variant="quiet" onClick={() => setConfirmandoRestaurar(false)}>
@@ -221,6 +222,7 @@ export function DevModeSwitcher() {
               onClick={() => {
                 setConfirmandoRestaurar(false)
                 restaurarDemo()
+                navegar(usuario?.papel === 'admin' ? '/app/admin' : '/app/reservar', { replace: true })
                 toast.info(
                   'Dados de exemplo restaurados',
                   'Reservas, planos e clientes voltaram ao início.',

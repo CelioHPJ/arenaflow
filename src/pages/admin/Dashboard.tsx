@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { CompartilharReserva } from '@/components/organisms/CompartilharReserva'
 import {
   ArrowRight,
   Banknote,
@@ -37,7 +38,6 @@ import {
   solicitacoesPendentes,
   useArena,
 } from '@/store/arena'
-import { ESTABELECIMENTO } from '@/mock/seed'
 import type { Arena } from '@/store/arena'
 import { Painel } from '@/components/molecules/Painel'
 
@@ -190,6 +190,7 @@ function useVisaoGeral(estado: Arena, periodo: Periodo) {
 
 export function Dashboard() {
   const estado = useArena((s) => s)
+  const estabelecimento = estado.configuracoes
   const [periodo, setPeriodo] = useState<Periodo>('semana')
 
   useEffect(() => {
@@ -235,9 +236,10 @@ export function Dashboard() {
     <>
       <CabecalhoPagina
         titulo="Painel de controle"
+        acao={<CompartilharReserva />}
         subtitulo={
           <>
-            {ESTABELECIMENTO.nome} ·{' '}
+            {estabelecimento.nome} ·{' '}
             {DIAS_SEMANA[deIso(hojeIso).getDay()]}, {deIso(hojeIso).getDate()} —
             um resumo de como a arena está indo.
           </>

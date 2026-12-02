@@ -1,45 +1,37 @@
 import { useEffect, useState } from 'react'
-import {
-  Bell,
-  Building2,
-  Clock,
-  QrCode,
-  Save,
-  ShieldCheck,
-} from 'lucide-react'
+import { Bell, Building2, Clock, QrCode, Save, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
 import { CabecalhoPagina } from '@/components/organisms/CabecalhoPagina'
 import { Campo } from '@/components/molecules/Campo'
-import { mascaraTelefone, money } from '@/lib/format'
+import { mascaraTelefone, money, soDigitos } from '@/lib/format'
 import { hh } from '@/domain/datas'
 import { useArena } from '@/store/arena'
-import { ESTABELECIMENTO } from '@/mock/seed'
 import { toast } from '@/store/toast'
 import { Secao } from '@/components/molecules/Secao'
 import { Chave } from '@/components/molecules/Chave'
-
-/**
- * Ainda não existe camada de configuração no store — esta tela é a interface
- * completa (foco, validação, estados de botão), com o estado só no componente.
- * Ao ligar o back-end, cada `useState` daqui vira um campo persistido; nada da
- * estrutura visual precisa mudar.
- */
+import { CompartilharReserva } from '@/components/organisms/CompartilharReserva'
 
 export function Configuracoes() {
   const estado = useArena((s) => s)
+  const config = estado.configuracoes
 
-  const [nome, setNome] = useState(ESTABELECIMENTO.nome)
-  const [cidade, setCidade] = useState(ESTABELECIMENTO.cidade)
-  const [responsavel, setResponsavel] = useState(ESTABELECIMENTO.dono)
-  const [telefone, setTelefone] = useState('(31) 9 9876-0000')
-  const [chavePix, setChavePix] = useState('arenavilanova@pix.com.br')
-  const [horasCancelamento, setHorasCancelamento] = useState('3')
+  const [nome, setNome] = useState(config.nome)
+  const [cidade, setCidade] = useState(config.cidade)
+  const [responsavel, setResponsavel] = useState(config.responsavel)
+  const [telefone, setTelefone] = useState(config.telefone)
+  const [chavePix, setChavePix] = useState(config.chavePix)
+  const [horasCancelamento, setHorasCancelamento] = useState(
+    String(config.horasCancelamento),
+  )
 
-  const [avisoSolicitacao, setAvisoSolicitacao] = useState(true)
-  const [avisoAtraso, setAvisoAtraso] = useState(true)
-  const [resumoDiario, setResumoDiario] = useState(false)
+  const [avisoSolicitacao, setAvisoSolicitacao] = useState(
+    config.avisoSolicitacao,
+  )
+  const [avisoAtraso, setAvisoAtraso] = useState(config.avisoAtraso)
+  const [resumoDiario, setResumoDiario] = useState(config.resumoDiario)
 
   const [erroNome, setErroNome] = useState<string>()
+  const [erros, setErros] = useState<Record<string, string>>({})
   const [salvando, setSalvando] = useState<string>()
 
   useEffect(() => {
@@ -52,22 +44,73 @@ export function Configuracoes() {
   const precos = ativas.map((q) => q.precoHora)
 
   async function salvar(secao: string) {
-    if (secao === 'arena' && nome.trim().length < 3) {
-      setErroNome('O nome da arena precisa de pelo menos 3 letras.')
-      return
+    const novosErros: Record<string, string> = {}
+    if (secao === 'arena') {
+      setErroNome(
+        nome.trim().length < 3
+          ? 'O nome da arena precisa de pelo menos 3 letras.'
+          : undefined,
+      )
+      if (cidade.trim().length < 2)
+        novosErros.cidade = 'Informe a cidade da arena.'
+      if (responsavel.trim().length < 3)
+        novosErros.responsavel = 'Informe o nome do responsável.'
+      const digitos = soDigitos(telefone)
+      if (digitos.length < 10 || digitos.length > 11)
+        novosErros.telefone = 'Informe um telefone com DDD e 10 ou 11 dígitos.'
     }
+    if (secao === 'pix' && !chavePix.trim())
+      novosErros.pix = 'Informe a chave Pix para a demonstração.'
+    const horas = Number(horasCancelamento)
+    if (
+      secao === 'regras' &&
+      (horasCancelamento.trim() === '' ||
+        !Number.isInteger(horas) ||
+        horas < 0 ||
+        horas > 48)
+    )
+      novosErros.regras = 'Escolha um número inteiro entre 0 e 48 horas.'
+    setErros(novosErros)
+    if (
+      Object.keys(novosErros).length ||
+      (secao === 'arena' && nome.trim().length < 3)
+    )
+      return
+
     setSalvando(secao)
-    await new Promise((r) => setTimeout(r, 700))
+    const dados =
+      secao === 'arena'
+        ? {
+            nome: nome.trim(),
+            cidade: cidade.trim(),
+            responsavel: responsavel.trim(),
+            telefone: mascaraTelefone(telefone),
+          }
+        : secao === 'pix'
+          ? { chavePix: chavePix.trim() }
+          : secao === 'regras'
+            ? { horasCancelamento: horas }
+            : { avisoSolicitacao, avisoAtraso, resumoDiario }
+    await estado.salvarConfiguracoes(dados)
     setSalvando(undefined)
-    toast.ok('Configurações salvas')
+    toast.ok(
+      'Configurações salvas',
+      'Sua personalização foi mantida neste navegador.',
+    )
   }
 
   return (
     <>
       <CabecalhoPagina
         titulo="Configurações"
+        acao={<CompartilharReserva />}
         subtitulo="Dados da arena, pagamento, regras de cancelamento e os avisos que você quer receber."
       />
+
+      <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">
+        Na demonstração, a personalização fica salva neste navegador. Pagamentos
+        e envios de WhatsApp são simulados.
+      </p>
 
       <div className="mt-7 grid gap-4 xl:grid-cols-2 xl:items-start">
         {/* ---------- identidade ---------- */}
@@ -79,6 +122,7 @@ export function Configuracoes() {
             <Button
               size="sm"
               loading={salvando === 'arena'}
+              disabled={!!salvando}
               icon={
                 salvando === 'arena' ? undefined : (
                   <Save aria-hidden className="size-4" />
@@ -104,17 +148,20 @@ export function Configuracoes() {
             />
             <Campo
               rotulo="Cidade"
+              erro={erros.cidade}
               value={cidade}
               onChange={(e) => setCidade(e.target.value)}
             />
             <Campo
               rotulo="Responsável"
+              erro={erros.responsavel}
               value={responsavel}
               onChange={(e) => setResponsavel(e.target.value)}
             />
             <Campo
               className="sm:col-span-2"
               rotulo="WhatsApp de contato"
+              erro={erros.telefone}
               value={telefone}
               inputMode="tel"
               onChange={(e) => setTelefone(mascaraTelefone(e.target.value))}
@@ -132,8 +179,11 @@ export function Configuracoes() {
             <Button
               size="sm"
               loading={salvando === 'pix'}
+              disabled={!!salvando}
               icon={
-                salvando === 'pix' ? undefined : <Save aria-hidden className="size-4" />
+                salvando === 'pix' ? undefined : (
+                  <Save aria-hidden className="size-4" />
+                )
               }
               onClick={() => salvar('pix')}
             >
@@ -143,6 +193,7 @@ export function Configuracoes() {
         >
           <Campo
             rotulo="Chave Pix"
+            erro={erros.pix}
             value={chavePix}
             onChange={(e) => setChavePix(e.target.value)}
             ajuda="E-mail, CPF/CNPJ, telefone ou chave aleatória."
@@ -150,10 +201,10 @@ export function Configuracoes() {
           <dl className="mt-6 divide-y divide-hair border-y border-hair">
             {[
               {
-                k: 'Recebedor no QR',
-                v: nome.trim().toUpperCase() || '—',
+                k: 'Recebedor no código',
+                v: config.nome.toUpperCase(),
               },
-              { k: 'Cidade no QR', v: cidade.split(',')[0].trim() || '—' },
+              { k: 'Cidade no código', v: config.cidade.split(',')[0].trim() },
               {
                 k: 'Faixa de preço praticada',
                 v: precos.length
@@ -161,7 +212,10 @@ export function Configuracoes() {
                   : '—',
               },
             ].map((l) => (
-              <div key={l.k} className="flex items-center justify-between gap-4 py-3">
+              <div
+                key={l.k}
+                className="flex items-center justify-between gap-4 py-3"
+              >
                 <dt className="text-[13px] text-ink-3">{l.k}</dt>
                 <dd className="num truncate text-right text-[13.5px] font-semibold text-ink">
                   {l.v}
@@ -180,6 +234,7 @@ export function Configuracoes() {
             <Button
               size="sm"
               loading={salvando === 'regras'}
+              disabled={!!salvando}
               icon={
                 salvando === 'regras' ? undefined : (
                   <Save aria-hidden className="size-4" />
@@ -193,6 +248,7 @@ export function Configuracoes() {
         >
           <Campo
             rotulo="Cancelamento sem custo até"
+            erro={erros.regras}
             type="number"
             min={0}
             max={48}
@@ -210,7 +266,9 @@ export function Configuracoes() {
             <p className="text-[12.5px] leading-relaxed text-ink-2">
               A arena está aberta das{' '}
               <span className="num font-semibold text-ink">{hh(abre)}</span> às{' '}
-              <span className="num font-semibold text-ink">{hh(fecha + 1)}</span>{' '}
+              <span className="num font-semibold text-ink">
+                {hh(fecha + 1)}
+              </span>{' '}
               — a faixa vem do horário de cada quadra e se ajusta sozinha. Para
               mudar, edite a quadra em{' '}
               <span className="font-semibold text-ink">Quadras</span>.
@@ -227,6 +285,7 @@ export function Configuracoes() {
             <Button
               size="sm"
               loading={salvando === 'avisos'}
+              disabled={!!salvando}
               icon={
                 salvando === 'avisos' ? undefined : (
                   <Save aria-hidden className="size-4" />
