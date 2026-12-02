@@ -91,12 +91,20 @@ export function Configuracoes() {
           : secao === 'regras'
             ? { horasCancelamento: horas }
             : { avisoSolicitacao, avisoAtraso, resumoDiario }
-    await estado.salvarConfiguracoes(dados)
-    setSalvando(undefined)
-    toast.ok(
-      'Configurações salvas',
-      'Sua personalização foi mantida neste navegador.',
-    )
+    try {
+      await estado.salvarConfiguracoes(dados)
+      toast.ok(
+        'Configurações salvas',
+        'As alterações também estão disponíveis nos outros aparelhos.',
+      )
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão com o banco e tente novamente.',
+      )
+    } finally {
+      setSalvando(undefined)
+    }
   }
 
   return (
@@ -108,8 +116,8 @@ export function Configuracoes() {
       />
 
       <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">
-        Na demonstração, a personalização fica salva neste navegador. Pagamentos
-        e envios de WhatsApp são simulados.
+        A personalização é compartilhada entre os aparelhos da demonstração.
+        Pagamentos e envios de WhatsApp são simulados.
       </p>
 
       <div className="mt-7 grid gap-4 xl:grid-cols-2 xl:items-start">

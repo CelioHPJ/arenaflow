@@ -31,7 +31,7 @@ reescritas das rotas da SPA.
 | `/app/admin/agenda` · `/app/admin/solicitacoes` | Agenda e aprovação de horários fixos | ✅ entregue |
 | `/app/admin/mensalistas` · `/app/admin/clientes` | Planos, faturas e diretório de clientes | ✅ entregue |
 | `/app/admin/quadras` | Cadastro, edição, pausa e reativação de quadras | ✅ entregue |
-| `/app/admin/configuracoes` | Personalização local da demonstração | ✅ entregue |
+| `/app/admin/configuracoes` | Dados da arena e preferências compartilhadas | ✅ entregue |
 | `/app/admin/meu-site` | Logo, capa, cores, temas e apresentação da arena com prévia | ✅ entregue |
 
 Sem sessão, qualquer rota interna volta para `/app`. Jogador que tentar abrir
@@ -87,14 +87,20 @@ src/
 
 `useArena` (Zustand) guarda usuário logado, configurações, quadras, reservas,
 bloqueios, mensalistas, solicitações e clientes. As seis coleções são gravadas
-no Supabase e acompanhadas por Realtime; a sessão e as configurações ficam no
-`localStorage` deste navegador (chave `arenaflow-demo`). A personalização não
-é compartilhada com outros aparelhos.
+no Supabase e acompanhadas por Realtime. Configurações e identidade são
+compartilhadas pela tabela `meta`; a sessão e um cache das configurações ficam
+no `localStorage` deste navegador (chave `arenaflow-demo`).
+
+`configuracoesCompartilhadas.ts` confirma a gravação antes de mostrar sucesso.
+A cada três segundos, com a página visível, verifica uma revisão pequena;
+logo e capa só são baixados quando a revisão muda. Também verifica ao voltar
+para a página e ao recuperar a conexão. Nenhuma migração é necessária: usa as
+chaves `configuracoes` e `configuracoes_revisao` na tabela `meta` existente.
 
 Os dados de exemplo são gerados em relação a hoje e o banco é restaurado no
 primeiro acesso de cada dia. O menu **Demonstração** também permite restaurar
 os dados: essa ação afeta as coleções em todos os aparelhos e restaura as
-configurações no navegador atual. As ações têm uma espera curta para mostrar
+configurações em todos os aparelhos. As ações de reserva têm uma espera curta para mostrar
 os estados de carregamento.
 
 Leituras derivadas moram no mesmo arquivo como funções puras — `slotsDoDia`,
@@ -115,10 +121,23 @@ completam a identidade. A prévia usa as alterações antes de salvar; o logo, a
 cor, o tema e a tipografia salvos também são aplicados ao painel e à área do
 jogador. A landing comercial mantém a marca ArenaFlow.
 
-As imagens são guardadas neste navegador na demonstração (PNG, JPG ou WebP;
-logo até 300 KB, capa até 1 MB). A identidade ainda não é distribuída para
-outros navegadores. O isolamento entre arenas e a publicação da identidade
-para todos os jogadores ficam para a integração de produção.
+Na demonstração, as imagens são guardadas junto às configurações no Supabase
+(PNG, JPG ou WebP; logo até 300 KB, capa até 1 MB). A identidade aparece nos
+outros navegadores ao abrir a página ou em até alguns segundos quando ela já
+está aberta. Todos os visitantes usam a mesma arena de demonstração. O
+isolamento entre arenas fica para a integração de produção.
+
+### Conferir a identidade entre computador e celular
+
+1. No computador, entre como dono e abra **Meu site**. Mude o nome, a cor ou a
+   capa e clique em **Salvar identidade**. Aguarde a confirmação do salvamento.
+2. No celular, abra `https://arenaflow-sand.vercel.app/reservar`. A mesma marca
+   deve aparecer, mesmo sem login e sem copiar a sessão do computador.
+3. Mantenha a página aberta no celular e salve outra mudança no computador.
+   Ela deve aparecer em alguns segundos. Feche e reabra a página para conferir
+   que a identidade continua salva.
+4. Se o banco estiver indisponível, o editor mostra erro e mantém a prévia
+   para tentar novamente. Não considera um salvamento local como confirmação.
 
 Editar o preço de uma quadra preserva os valores das reservas e planos já
 combinados. Mudanças de expediente são impedidas se excluírem horários de

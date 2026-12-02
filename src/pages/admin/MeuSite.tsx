@@ -77,7 +77,9 @@ function Escolha<T extends string>({
 
 export function MeuSite() {
   const config = useArena((s) => s.configuracoes)
+  const compartilhada = useArena((s) => s.configuracoesCompartilhadas)
   const salvarConfiguracoes = useArena((s) => s.salvarConfiguracoes)
+  const [baseEdicao, setBaseEdicao] = useState(config)
   const [aparencia, setAparencia] = useState(config.aparencia)
   const [nome, setNome] = useState(config.nome)
   const [cidade, setCidade] = useState(config.cidade)
@@ -85,14 +87,23 @@ export function MeuSite() {
   const [salvando, setSalvando] = useState(false)
   const [erros, setErros] = useState<Record<string, string>>({})
   const alterado =
-    aparencia !== config.aparencia ||
-    nome !== config.nome ||
-    cidade !== config.cidade
+    aparencia !== baseEdicao.aparencia ||
+    nome !== baseEdicao.nome ||
+    cidade !== baseEdicao.cidade
   const previa = { ...config, nome: nome || 'Sua arena', cidade, aparencia }
 
   useEffect(() => {
     document.title = 'Meu site · ArenaFlow'
   }, [])
+
+  // Atualizações de outro aparelho acompanham o editor sem apagar um rascunho.
+  useEffect(() => {
+    if (alterado) return
+    setBaseEdicao(config)
+    setAparencia(config.aparencia)
+    setNome(config.nome)
+    setCidade(config.cidade)
+  }, [config, alterado])
 
   function atualizar<K extends keyof AparenciaArena>(
     campo: K,
@@ -132,17 +143,19 @@ export function MeuSite() {
         cidade: cidade.trim(),
         aparencia: dados,
       })
-      setAparencia(dados)
-      setNome(nome.trim())
-      setCidade(cidade.trim())
+      const salvo = useArena.getState().configuracoes
+      setBaseEdicao(salvo)
+      setAparencia(salvo.aparencia)
+      setNome(salvo.nome)
+      setCidade(salvo.cidade)
       toast.ok(
         'Sua arena ganhou uma nova identidade',
-        'A página de reservas e o painel já usam sua personalização neste navegador.',
+        'A identidade foi salva. Abra o link de reservas no celular para conferir.',
       )
     } catch {
       setErros({
         salvar:
-          'Não conseguimos guardar as alterações. Tente usar imagens menores e salvar novamente.',
+          'Não foi possível salvar no banco. Confira sua conexão e tente novamente. Suas alterações continuam na prévia.',
       })
     } finally {
       setSalvando(false)
@@ -150,6 +163,7 @@ export function MeuSite() {
   }
 
   function descartar() {
+    setBaseEdicao(config)
     setAparencia(config.aparencia)
     setNome(config.nome)
     setCidade(config.cidade)
@@ -165,7 +179,7 @@ export function MeuSite() {
           <Button
             size="sm"
             loading={salvando}
-            disabled={!alterado}
+            disabled={!alterado && compartilhada}
             icon={<Save aria-hidden className="size-4" />}
             onClick={salvar}
           >
@@ -177,7 +191,9 @@ export function MeuSite() {
         <p role="status" className="text-[12.5px] text-ink-3">
           {alterado
             ? 'Você tem alterações para salvar.'
-            : 'Sua identidade está salva neste navegador de demonstração.'}
+            : compartilhada
+              ? 'Sua identidade está salva e disponível nos outros aparelhos.'
+              : 'Salve a identidade para compartilhar com os outros aparelhos.'}
         </p>
         <a
           href="/reservar"
@@ -192,6 +208,12 @@ export function MeuSite() {
       {erros.salvar && (
         <p role="alert" className="mt-3 text-[13px] text-danger-ink">
           {erros.salvar}
+        </p>
+      )}
+      {alterado && baseEdicao !== config && (
+        <p className="mt-3 text-[12.5px] text-warn-ink">
+          A identidade foi atualizada em outro aparelho. Sua prévia foi mantida;
+          descarte as alterações para carregar a versão mais recente.
         </p>
       )}
       <div className="mt-4 lg:hidden">
@@ -411,7 +433,7 @@ export function MeuSite() {
           <div className="flex flex-wrap gap-2">
             <Button
               loading={salvando}
-              disabled={!alterado}
+              disabled={!alterado && compartilhada}
               icon={<Save aria-hidden className="size-4" />}
               onClick={salvar}
             >
@@ -449,7 +471,13 @@ export function MeuSite() {
               <Eye aria-hidden className="size-4" />
               Prévia ao vivo
             </span>
-            <span>{alterado ? 'Alterações em prévia' : 'Versão salva'}</span>
+            <span>
+              {alterado
+                ? 'Alterações em prévia'
+                : compartilhada
+                  ? 'Versão salva'
+                  : 'Identidade local'}
+            </span>
           </div>
           <div
             data-arena

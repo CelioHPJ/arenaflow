@@ -56,6 +56,7 @@ interface ArenaState {
   carregando: boolean
   usuario: Usuario | null
   configuracoes: ConfiguracoesArena
+  configuracoesCompartilhadas: boolean
 
   quadras: Quadra[]
   reservas: Reserva[]
@@ -128,7 +129,7 @@ interface ArenaState {
   /** Troca o perfil logado na hora, sem passar pelo login. */
   trocarPerfilDemo: (papel: Papel) => Usuario
   /** Descarta o que foi feito na demonstração e volta aos dados de exemplo. */
-  restaurarDemo: () => void
+  restaurarDemo: () => Promise<void>
 }
 
 let seq = 0
@@ -153,6 +154,7 @@ export const useArena = create<ArenaState>()(
       carregando: true,
       usuario: null,
       configuracoes: CONFIGURACOES_INICIAIS,
+      configuracoesCompartilhadas: false,
 
       ...DADOS_INICIAIS,
 
@@ -215,8 +217,10 @@ export const useArena = create<ArenaState>()(
         return usuario
       },
 
-      restaurarDemo: () =>
-        set({ ...DADOS_INICIAIS, configuracoes: CONFIGURACOES_INICIAIS }),
+      restaurarDemo: async () => {
+        await get().salvarConfiguracoes(CONFIGURACOES_INICIAIS)
+        set(DADOS_INICIAIS)
+      },
 
       /* ------------------------------------------------------------ jogador --- */
 
@@ -438,19 +442,9 @@ export const useArena = create<ArenaState>()(
       },
 
       salvarConfiguracoes: async (dados) => {
-        await espera(450)
-        const anterior = get().configuracoes
-        try {
-          set({ configuracoes: { ...anterior, ...dados } })
-        } catch (erro) {
-          // Se a cota do navegador acabou, mantém a identidade anterior em uso.
-          try {
-            set({ configuracoes: anterior })
-          } catch {
-            /* A restauração em memória já foi aplicada. */
-          }
-          throw erro
-        }
+        const { salvarConfiguracoesCompartilhadas } =
+          await import('@/store/configuracoesCompartilhadas')
+        await salvarConfiguracoesCompartilhadas(dados)
       },
 
       salvarQuadra: async (dados) => {
@@ -538,8 +532,8 @@ export const useArena = create<ArenaState>()(
       },
     }),
     {
-      /* Coleções ficam no Supabase. Sessão e personalização da apresentação
-         ficam neste navegador, sem exigir novas tabelas para a demonstração. */
+      /* A sessão é local. Configurações são um cache: o Supabase fornece a
+         identidade compartilhada e confirma cada salvamento. */
       name: 'arenaflow-demo',
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({

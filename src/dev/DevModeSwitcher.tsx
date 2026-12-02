@@ -47,6 +47,7 @@ export function DevModeSwitcher() {
   const [aberto, setAberto] = useState(false)
   const [pendente, setPendente] = useState<(typeof perfis)[number] | null>(null)
   const [confirmandoRestaurar, setConfirmandoRestaurar] = useState(false)
+  const [restaurando, setRestaurando] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
   const local = useLocation()
 
@@ -157,9 +158,7 @@ export function DevModeSwitcher() {
                       {p.papel === 'admin' ? responsavel : p.usuario.nome}
                     </span>
                   </span>
-                  {ativo && (
-                    <Check aria-hidden className="size-4 shrink-0" />
-                  )}
+                  {ativo && <Check aria-hidden className="size-4 shrink-0" />}
                 </button>
               )
             })}
@@ -172,7 +171,11 @@ export function DevModeSwitcher() {
             }}
             className="flex w-full cursor-pointer items-center gap-3 border-t border-hair bg-surface px-3.5 py-3 text-left text-[13px] font-medium text-ink-2 transition-colors duration-200 hover:bg-surface-2 hover:text-ink"
           >
-            <RotateCcw aria-hidden strokeWidth={1.8} className="size-4 shrink-0" />
+            <RotateCcw
+              aria-hidden
+              strokeWidth={1.8}
+              className="size-4 shrink-0"
+            />
             Restaurar dados de exemplo
           </button>
         </div>
@@ -193,7 +196,11 @@ export function DevModeSwitcher() {
             : 'border-hair-2 text-ink-2 hover:border-ink-3 hover:text-ink',
         )}
       >
-        <Wrench aria-hidden strokeWidth={1.8} className="size-[15px] shrink-0" />
+        <Wrench
+          aria-hidden
+          strokeWidth={1.8}
+          className="size-[15px] shrink-0"
+        />
         <span className="hidden text-[11px] font-bold tracking-[0.09em] uppercase sm:inline">
           Demonstração
         </span>
@@ -210,23 +217,42 @@ export function DevModeSwitcher() {
       <Modal
         aberto={confirmandoRestaurar}
         aoFechar={() => setConfirmandoRestaurar(false)}
+        travado={restaurando}
         titulo="Restaurar os dados de exemplo?"
-        descricao="Apaga as reservas, planos e clientes criados na demonstração em todos os aparelhos. Também restaura a personalização deste navegador."
+        descricao="Apaga as reservas, planos e clientes criados na demonstração e restaura a identidade da arena em todos os aparelhos."
         rodape={
           <>
-            <Button variant="quiet" onClick={() => setConfirmandoRestaurar(false)}>
+            <Button
+              variant="quiet"
+              disabled={restaurando}
+              onClick={() => setConfirmandoRestaurar(false)}
+            >
               Manter os dados
             </Button>
             <Button
               variant="danger"
-              onClick={() => {
-                setConfirmandoRestaurar(false)
-                restaurarDemo()
-                navegar(usuario?.papel === 'admin' ? '/app/admin' : '/app/reservar', { replace: true })
-                toast.info(
-                  'Dados de exemplo restaurados',
-                  'Reservas, planos e clientes voltaram ao início.',
-                )
+              loading={restaurando}
+              onClick={async () => {
+                setRestaurando(true)
+                try {
+                  await restaurarDemo()
+                  setConfirmandoRestaurar(false)
+                  navegar(
+                    usuario?.papel === 'admin' ? '/app/admin' : '/app/reservar',
+                    { replace: true },
+                  )
+                  toast.info(
+                    'Dados de exemplo restaurados',
+                    'Reservas, planos, clientes e identidade voltaram ao início.',
+                  )
+                } catch {
+                  toast.danger(
+                    'Não foi possível restaurar',
+                    'Confira a conexão com o banco e tente novamente.',
+                  )
+                } finally {
+                  setRestaurando(false)
+                }
               }}
             >
               Restaurar

@@ -3,6 +3,7 @@ import { DIAS_SEMANA, hh, hoje, iso, rotuloDia } from '@/domain/datas'
 import type { Reserva, Solicitacao } from '@/domain/tipos'
 import { money } from '@/lib/format'
 import { useToast, toast } from '@/store/toast'
+import { conectarConfiguracoes } from '@/store/configuracoesCompartilhadas'
 import {
   COLECOES,
   DADOS_INICIAIS,
@@ -35,10 +36,17 @@ let recarga: Promise<void> | null = null
 
 /** Carrega o banco e passa a acompanhá-lo. Seguro chamar mais de uma vez. */
 export function conectar() {
-  conexao ??= carregar().catch((erro) => {
-    console.error(erro)
-    toast.danger('Sem conexão com o banco', 'Mostrando os dados de exemplo.')
-  })
+  conexao ??= Promise.allSettled([carregar(), conectarConfiguracoes()])
+    .then((resultados) => {
+      const falha = resultados.find(
+        (resultado) => resultado.status === 'rejected',
+      )
+      if (falha?.status === 'rejected') throw falha.reason
+    })
+    .catch((erro) => {
+      console.error(erro)
+      toast.danger('Sem conexão com o banco', 'Mostrando os dados de exemplo.')
+    })
   return conexao
 }
 
@@ -50,13 +58,20 @@ async function baixar() {
   const falha = tabelas.find((r) => r.error)
   if (falha?.error) throw falha.error
   return Object.fromEntries(
-    COLECOES.map((c, i) => [c, (tabelas[i].data as Linha[]).map((l) => l.dados)]),
+    COLECOES.map((c, i) => [
+      c,
+      (tabelas[i].data as Linha[]).map((l) => l.dados),
+    ]),
   ) as Pick<Arena, Colecao>
 }
 
 async function carregar() {
   const [meta, dados] = await Promise.all([
-    supabase.from('meta').select('valor').eq('chave', 'semeado_em').maybeSingle(),
+    supabase
+      .from('meta')
+      .select('valor')
+      .eq('chave', 'semeado_em')
+      .maybeSingle(),
     baixar(),
   ])
   if (meta.error) throw meta.error
@@ -104,7 +119,8 @@ export function recarregar() {
     const atual = useArena.getState()
     for (const c of COLECOES) {
       const antes = new Map((atual[c] as Item[]).map((x) => [x.id, x]))
-      for (const novo of dados[c] as Item[]) notificar(c, antes.get(novo.id), novo)
+      for (const novo of dados[c] as Item[])
+        notificar(c, antes.get(novo.id), novo)
     }
     aplicandoRemoto = true
     useArena.setState(dados)
@@ -130,7 +146,8 @@ function gravarDiferenca(atual: Arena, anterior: Arena) {
     const apagar = [...antes.keys()].filter((id) => !agora.has(id))
 
     if (gravar.length) enfileirar(() => supabase.from(c).upsert(gravar))
-    if (apagar.length) enfileirar(() => supabase.from(c).delete().in('id', apagar))
+    if (apagar.length)
+      enfileirar(() => supabase.from(c).delete().in('id', apagar))
   }
 }
 
@@ -140,7 +157,10 @@ function enfileirar(op: () => PromiseLike<{ error: unknown }>) {
     if (error) {
       falhas++
       console.error(error)
-      toast.danger('Não foi possível salvar', 'Confira a conexão e tente de novo.')
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente de novo.',
+      )
     }
   })
 }
@@ -148,16 +168,22 @@ function enfileirar(op: () => PromiseLike<{ error: unknown }>) {
 function ouvirRealtime() {
   const canal = supabase.channel('arena')
   for (const c of COLECOES) {
-    canal.on('postgres_changes', { event: '*', schema: 'public', table: c }, (ev) => {
-      if (ev.eventType !== 'DELETE') {
-        const novo = (ev.new as Linha).dados
-        const anterior = (useArena.getState()[c] as Item[]).find((x) => x.id === novo.id)
-        notificar(c, anterior, novo)
-      }
-      aplicandoRemoto = true
-      useArena.setState((s) => ({ [c]: aplicar(s[c] as Item[], ev) }))
-      aplicandoRemoto = false
-    })
+    canal.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: c },
+      (ev) => {
+        if (ev.eventType !== 'DELETE') {
+          const novo = (ev.new as Linha).dados
+          const anterior = (useArena.getState()[c] as Item[]).find(
+            (x) => x.id === novo.id,
+          )
+          notificar(c, anterior, novo)
+        }
+        aplicandoRemoto = true
+        useArena.setState((s) => ({ [c]: aplicar(s[c] as Item[], ev) }))
+        aplicandoRemoto = false
+      },
+    )
   }
   // Depois de uma queda, o canal se inscreve de novo sozinho: é a hora de
   // buscar o que passou enquanto ele estava fora.
