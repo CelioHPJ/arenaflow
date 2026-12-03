@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { CalendarCheck, LogOut, Search, User } from 'lucide-react'
 import { IdentidadeArena } from '@/components/molecules/IdentidadeArena'
 import { estiloArena } from '@/lib/aparencia'
+import { AvisoConexao } from '@/components/organisms/AvisoConexao'
 import { Button } from '@/components/atoms/Button'
 import { cn } from '@/lib/cn'
 import { useArena, minhasReservas } from '@/store/arena'
@@ -98,6 +99,7 @@ export function LayoutJogador() {
       </header>
 
       <main className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
+        <AvisoConexao />
         <Outlet />
       </main>
 

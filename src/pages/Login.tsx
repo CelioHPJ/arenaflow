@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ShieldCheck, Volleyball } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
 import { IdentidadeArena } from '@/components/molecules/IdentidadeArena'
 import { estiloArena } from '@/lib/aparencia'
+import { AvisoConexao } from '@/components/organisms/AvisoConexao'
 import { cn } from '@/lib/cn'
 import { mascaraTelefone, soDigitos } from '@/lib/format'
 import { toast } from '@/store/toast'
@@ -51,9 +52,10 @@ export function Login() {
   const [erro, setErro] = useState<string>()
 
   const perfil = perfis.find((p) => p.papel === papel)!
-  const sugestao = papel === 'admin'
-    ? { ...ADMIN_DEMO, nome: estabelecimento.responsavel }
-    : JOGADOR_DEMO
+  const sugestao =
+    papel === 'admin'
+      ? { ...ADMIN_DEMO, nome: estabelecimento.responsavel }
+      : JOGADOR_DEMO
 
   useEffect(() => {
     document.title = 'Entrar · ArenaFlow'
@@ -80,7 +82,9 @@ export function Login() {
     }
 
     setEntrando(true)
-    const u = porWhatsapp ? await entrarPorWhatsapp(nome) : await entrar(nome, papel)
+    const u = porWhatsapp
+      ? await entrarPorWhatsapp(nome)
+      : await entrar(nome, papel)
     if (!u) {
       setEntrando(false)
       setErro(
@@ -98,7 +102,11 @@ export function Login() {
   }
 
   return (
-    <main data-arena style={estiloArena(estabelecimento.aparencia)} className="grain relative grid min-h-dvh place-items-center overflow-hidden bg-void px-5 py-10">
+    <main
+      data-arena
+      style={estiloArena(estabelecimento.aparencia)}
+      className="grain relative grid min-h-dvh place-items-center overflow-hidden bg-void px-5 py-10"
+    >
       <div aria-hidden className="absolute inset-0">
         <img
           src={img(fotos.hero, 1400)}
@@ -110,12 +118,15 @@ export function Login() {
       </div>
 
       <div className="relative w-full max-w-[440px]">
+        <AvisoConexao />
         <div className="flex flex-col items-center text-center">
           <IdentidadeArena config={estabelecimento} />
           <p className="mt-4 text-[14.5px] leading-snug text-ink-2">
             Agenda da <span className="text-ink">{estabelecimento.nome}</span>
           </p>
-          <p className="mt-1 text-[13px] text-ink-3">{estabelecimento.cidade}</p>
+          <p className="mt-1 text-[13px] text-ink-3">
+            {estabelecimento.cidade}
+          </p>
         </div>
 
         <form
@@ -184,7 +195,9 @@ export function Login() {
               onChange={(e) => {
                 const v = e.target.value
                 setNome(
-                  papel === 'jogador' && pareceTelefone(v) ? mascaraTelefone(v) : v,
+                  papel === 'jogador' && pareceTelefone(v)
+                    ? mascaraTelefone(v)
+                    : v,
                 )
                 setErro(undefined)
               }}
@@ -216,7 +229,10 @@ export function Login() {
                   <>
                     {' '}
                     Já é cliente? Digite seu WhatsApp — o do perfil de teste é{' '}
-                    <span className="num text-ink-2">{JOGADOR_DEMO.telefone}</span>.
+                    <span className="num text-ink-2">
+                      {JOGADOR_DEMO.telefone}
+                    </span>
+                    .
                   </>
                 )}
               </p>
@@ -230,10 +246,14 @@ export function Login() {
             loading={entrando}
             className="mt-7"
             iconRight={
-              entrando ? undefined : <ArrowRight aria-hidden className="size-4" />
+              entrando ? undefined : (
+                <ArrowRight aria-hidden className="size-4" />
+              )
             }
           >
-            {entrando ? 'Entrando…' : `Entrar como ${perfil.titulo.toLowerCase()}`}
+            {entrando
+              ? 'Entrando…'
+              : `Entrar como ${perfil.titulo.toLowerCase()}`}
           </Button>
 
           <p className="mt-4 text-center text-[12px] leading-relaxed text-ink-3">

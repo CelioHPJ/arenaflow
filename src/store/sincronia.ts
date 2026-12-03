@@ -31,23 +31,62 @@ let aplicandoRemoto = false
 let fila: Promise<unknown> = Promise.resolve()
 let falhas = 0
 let conexao: Promise<void> | null = null
+let colecoesProntas = false
+let acompanhamentoIniciado = false
+let ouvindoAlteracoes = false
+let realtimeConectado = false
 
 let recarga: Promise<void> | null = null
 
 /** Carrega o banco e passa a acompanhá-lo. Seguro chamar mais de uma vez. */
 export function conectar() {
-  conexao ??= Promise.allSettled([carregar(), conectarConfiguracoes()])
+  acompanharConexao()
+  if (conexao) return conexao
+  useArena.setState({ reconectando: true })
+  conexao = Promise.allSettled([
+    colecoesProntas
+      ? atualizarColecoes()
+      : carregar().then(() => {
+          colecoesProntas = true
+        }),
+    conectarConfiguracoes(),
+  ])
     .then((resultados) => {
       const falha = resultados.find(
         (resultado) => resultado.status === 'rejected',
       )
       if (falha?.status === 'rejected') throw falha.reason
+      useArena.setState({ erroConexao: null })
     })
     .catch((erro) => {
       console.error(erro)
-      toast.danger('Sem conexão com o banco', 'Mostrando os dados de exemplo.')
+      // Uma tentativa falha não pode ficar guardada como uma conexão válida.
+      conexao = null
+      useArena.setState({
+        erroConexao:
+          'Não foi possível conectar ao banco. Confira sua internet e tente novamente.',
+      })
+    })
+    .finally(() => {
+      useArena.setState({ reconectando: false })
     })
   return conexao
+}
+
+function acompanharConexao() {
+  if (acompanhamentoIniciado) return
+  acompanhamentoIniciado = true
+  const conferir = () => {
+    if (document.visibilityState !== 'visible') return
+    if (!colecoesProntas || !conexao || useArena.getState().erroConexao)
+      void conectar()
+    else void recarregar().catch(() => undefined)
+  }
+  document.addEventListener('visibilitychange', conferir)
+  window.addEventListener('online', conferir)
+  window.setInterval(() => {
+    if (!realtimeConectado || useArena.getState().erroConexao) conferir()
+  }, 5000)
 }
 
 /** Todas as coleções como estão no banco agora. */
@@ -80,15 +119,11 @@ async function carregar() {
   useArena.setState(dados)
   aplicandoRemoto = false
 
-  useArena.subscribe(gravarDiferenca)
-  ouvirRealtime()
-
-  /* Celular bloqueado ou notebook suspenso derrubam o realtime, e o que
-     aconteceu nesse meio-tempo não é reenviado. Ao voltar, busca tudo de novo. */
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void recarregar()
-  })
-  window.addEventListener('online', () => void recarregar())
+  if (!ouvindoAlteracoes) {
+    ouvindoAlteracoes = true
+    useArena.subscribe(gravarDiferenca)
+    ouvirRealtime()
+  }
 
   /* Os dados de exemplo são gerados em relação a hoje: no primeiro acesso do
      dia o banco é semeado de novo — o `subscribe` apaga e regrava o que for
@@ -111,26 +146,39 @@ async function carregar() {
  * pagamento, para não aceitar um horário que outra pessoa já pegou.
  */
 export function recarregar() {
-  if (!conexao) return Promise.resolve()
   recarga ??= (async () => {
-    await conexao
-    await fila // o que este aparelho ainda está gravando não pode ser desfeito
-    const dados = await baixar()
-    const atual = useArena.getState()
-    for (const c of COLECOES) {
-      const antes = new Map((atual[c] as Item[]).map((x) => [x.id, x]))
-      for (const novo of dados[c] as Item[])
-        notificar(c, antes.get(novo.id), novo)
-    }
-    aplicandoRemoto = true
-    useArena.setState(dados)
-    aplicandoRemoto = false
+    await conectar()
+    if (!colecoesProntas)
+      throw new Error('Não foi possível conferir os horários no banco.')
+    await atualizarColecoes()
   })()
-    .catch((erro) => console.error(erro))
+    .catch((erro) => {
+      console.error(erro)
+      conexao = null
+      useArena.setState({
+        erroConexao:
+          'Não foi possível atualizar os dados. Tentaremos reconectar automaticamente.',
+      })
+      throw erro
+    })
     .finally(() => {
       recarga = null
     })
   return recarga
+}
+
+async function atualizarColecoes() {
+  await fila // As gravações deste aparelho não podem ser desfeitas pela leitura.
+  const dados = await baixar()
+  const atual = useArena.getState()
+  for (const c of COLECOES) {
+    const antes = new Map((atual[c] as Item[]).map((x) => [x.id, x]))
+    for (const novo of dados[c] as Item[])
+      notificar(c, antes.get(novo.id), novo)
+  }
+  aplicandoRemoto = true
+  useArena.setState(dados)
+  aplicandoRemoto = false
 }
 
 function gravarDiferenca(atual: Arena, anterior: Arena) {
@@ -189,8 +237,9 @@ function ouvirRealtime() {
   // buscar o que passou enquanto ele estava fora.
   let primeira = true
   canal.subscribe((status) => {
+    realtimeConectado = status === 'SUBSCRIBED'
     if (status !== 'SUBSCRIBED') return
-    if (!primeira) void recarregar()
+    if (!primeira) void recarregar().catch(() => undefined)
     primeira = false
   })
 }

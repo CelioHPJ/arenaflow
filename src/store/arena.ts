@@ -54,6 +54,8 @@ const espera = (ms = 700) => new Promise((r) => setTimeout(r, ms))
 
 interface ArenaState {
   carregando: boolean
+  erroConexao: string | null
+  reconectando: boolean
   usuario: Usuario | null
   configuracoes: ConfiguracoesArena
   configuracoesCompartilhadas: boolean
@@ -152,6 +154,8 @@ export const useArena = create<ArenaState>()(
   persist(
     (set, get) => ({
       carregando: true,
+      erroConexao: null,
+      reconectando: false,
       usuario: null,
       configuracoes: CONFIGURACOES_INICIAIS,
       configuracoesCompartilhadas: false,
@@ -162,9 +166,14 @@ export const useArena = create<ArenaState>()(
 
       iniciar: async () => {
         set({ carregando: true })
-        const { conectar } = await import('@/store/sincronia')
-        await conectar()
-        set({ carregando: false })
+        try {
+          const { conectar } = await import('@/store/sincronia')
+          await conectar()
+        } catch {
+          set({ erroConexao: 'Não foi possível carregar os dados da arena.' })
+        } finally {
+          set({ carregando: false })
+        }
       },
 
       entrar: async (nome, papel) => {

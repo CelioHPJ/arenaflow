@@ -139,6 +139,40 @@ isolamento entre arenas fica para a integração de produção.
 4. Se o banco estiver indisponível, o editor mostra erro e mantém a prévia
    para tentar novamente. Não considera um salvamento local como confirmação.
 
+### Recuperação da conexão
+
+Se o primeiro acesso ao banco falhar, o aplicativo mantém um aviso visível e
+um botão **Tentar novamente**. Enquanto a página está visível, tenta recuperar
+a conexão a cada cinco segundos, sem exigir um F5. Voltar à página ou recuperar
+a rede também provoca uma nova verificação. Se o Realtime estiver indisponível,
+a agenda é atualizada por consultas periódicas.
+
+Uma falha ao conferir os horários impede a confirmação da reserva. O modal de
+PIX mostra o erro e libera o botão para tentar novamente, mantendo a seleção.
+
+### Validação do fluxo entre dono e jogador
+
+Em 03/12/2026, o fluxo foi exercitado no site publicado em duas sessões
+independentes do Chromium (admin no desktop e cliente com tela de celular),
+usando a API real sem substituir suas respostas. Cada gravação foi conferida
+diretamente no Supabase:
+
+- Identidade salva pelo dono e carregada pelo cliente.
+- Cadastro de quadra, identificação de cliente e reserva com PIX simulado.
+- Reserva aparecendo na agenda do dono e em Minhas reservas.
+- Cancelamento da reserva e liberação do horário.
+- Solicitação de horário fixo, aprovação pelo dono, criação do plano e das oito
+  reservas recorrentes.
+- Pagamento simulado da mensalidade, recarga do perfil e encerramento do plano.
+
+A recuperação de uma falha inicial e a perda de rede durante a confirmação
+também foram verificadas na versão local com a API real, interrompendo as
+requisições apenas nos momentos de falha. Os registros temporários criados
+pelos testes foram removidos e a identidade original foi preservada. Isso
+valida a persistência e a interface da demonstração; pagamentos e autenticação
+continuam simulados. A rede Wi-Fi específica de um aparelho precisa ser
+verificada nesse aparelho.
+
 Editar o preço de uma quadra preserva os valores das reservas e planos já
 combinados. Mudanças de expediente são impedidas se excluírem horários de
 reservas futuras, bloqueios ou mensalistas ativos.

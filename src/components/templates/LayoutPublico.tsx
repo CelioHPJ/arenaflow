@@ -6,6 +6,7 @@ import { IdentidadeArena } from '@/components/molecules/IdentidadeArena'
 import { estiloArena } from '@/lib/aparencia'
 import { Skeleton } from '@/components/atoms/Skeleton'
 import { ModalEntrar } from '@/components/organisms/ModalEntrar'
+import { AvisoConexao } from '@/components/organisms/AvisoConexao'
 import { useArena } from '@/store/arena'
 
 /**
@@ -81,6 +82,7 @@ export function LayoutPublico() {
       </header>
 
       <main className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
+        <AvisoConexao />
         {carregando ? (
           <div
             role="status"

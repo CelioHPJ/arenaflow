@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { IdentidadeArena } from '@/components/molecules/IdentidadeArena'
 import { estiloArena } from '@/lib/aparencia'
+import { AvisoConexao } from '@/components/organisms/AvisoConexao'
 import { Button } from '@/components/atoms/Button'
 import { cn } from '@/lib/cn'
 import { solicitacoesPendentes, useArena } from '@/store/arena'
@@ -183,6 +184,7 @@ export function LayoutAdmin() {
       )}
 
       <main className="min-w-0 px-4 py-6 sm:px-7 sm:py-8">
+        <AvisoConexao />
         <Outlet />
       </main>
     </div>

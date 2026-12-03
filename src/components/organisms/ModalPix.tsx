@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Check, Copy, QrCode, ShieldCheck } from 'lucide-react'
 import { Modal } from '@/components/molecules/Modal'
 import { Button } from '@/components/atoms/Button'
@@ -34,10 +34,22 @@ export function ModalPix({
 }: Props) {
   const [copiado, setCopiado] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
+  const [erroConfirmacao, setErroConfirmacao] = useState<string>()
   const { chavePix, nome, cidade } = useArena((s) => s.configuracoes)
 
+  useEffect(() => {
+    setErroConfirmacao(undefined)
+  }, [aberto])
+
   const codigo = useMemo(
-    () => codigoPix({ valor, txid: referencia, chave: chavePix, nome, cidade: cidade.split(',')[0].trim() }),
+    () =>
+      codigoPix({
+        valor,
+        txid: referencia,
+        chave: chavePix,
+        nome,
+        cidade: cidade.split(',')[0].trim(),
+      }),
     [valor, referencia, chavePix, nome, cidade],
   )
 
@@ -69,11 +81,21 @@ export function ModalPix({
           </Button>
           <Button
             loading={confirmando}
-            icon={confirmando ? undefined : <Check aria-hidden className="size-4" />}
+            icon={
+              confirmando ? undefined : <Check aria-hidden className="size-4" />
+            }
             onClick={async () => {
               setConfirmando(true)
-              await aoConfirmar()
-              setConfirmando(false)
+              setErroConfirmacao(undefined)
+              try {
+                await aoConfirmar()
+              } catch {
+                setErroConfirmacao(
+                  'Não foi possível confirmar. Confira sua conexão e tente novamente.',
+                )
+              } finally {
+                setConfirmando(false)
+              }
             }}
           >
             {confirmando ? 'Confirmando…' : rotuloBotao}
@@ -81,6 +103,14 @@ export function ModalPix({
         </>
       }
     >
+      {erroConfirmacao && (
+        <p
+          role="alert"
+          className="mb-5 rounded-m bg-danger-soft p-3 text-[13px] leading-relaxed text-danger-ink"
+        >
+          {erroConfirmacao}
+        </p>
+      )}
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
         <QrPix semente={referencia} />
 
