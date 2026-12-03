@@ -124,6 +124,16 @@ completam a identidade. A prévia usa as alterações antes de salvar; o logo, a
 cor, o tema e a tipografia salvos também são aplicados ao painel e à área do
 jogador. A landing comercial mantém a marca ArenaFlow.
 
+Após confirmar uma reserva, o jogador pode usar **Compartilhar reserva** para
+abrir o WhatsApp com arena, quadra, data completa, horário, valor e endereço.
+O jogador escolhe o contato ou grupo e confirma o envio. O resumo identifica
+a simulação e não inclui telefone do jogador nem código PIX. O botão também
+aparece nas próximas reservas confirmadas em **Minhas reservas**.
+
+**Como chegar** abre as direções no Google Maps, usando o endereço e a cidade
+cadastrados em **Meu site**. Aparece na apresentação da arena, na confirmação
+e nas próximas reservas. Sem endereço cadastrado, o botão fica oculto.
+
 Na demonstração, as imagens são guardadas junto às configurações no Supabase
 (PNG, JPG ou WebP; logo até 300 KB, capa até 1 MB). A identidade aparece nos
 outros navegadores ao abrir a página ou em até alguns segundos quando ela já

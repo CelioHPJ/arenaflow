@@ -3,9 +3,11 @@ import { MapPin } from 'lucide-react'
 import { Badge } from '@/components/atoms/Badge'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
-import { hh, rotuloDia } from '@/domain/datas'
+import { hh, jaPassou, rotuloDia } from '@/domain/datas'
 import type { Reserva } from '@/domain/tipos'
 import { quadraPorId, useArena } from '@/store/arena'
+import { CompartilharResumoReserva } from '@/components/molecules/CompartilharResumoReserva'
+import { ComoChegar } from '@/components/molecules/ComoChegar'
 
 export function LinhaReserva({
   reserva,
@@ -19,6 +21,8 @@ export function LinhaReserva({
   const estado = useArena((s) => s)
   const quadra = quadraPorId(estado, reserva.quadraId)
   const cancelada = reserva.status === 'cancelada'
+  const futura =
+    reserva.status === 'confirmada' && !jaPassou(reserva.data, reserva.hora)
 
   return (
     <li
@@ -51,7 +55,9 @@ export function LinhaReserva({
         </p>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12.5px] text-ink-2">
           <MapPin aria-hidden className="size-3.5 shrink-0 text-ink-3" />
-          <span className="min-w-0 truncate sm:contents">{quadra?.descricao}</span>
+          <span className="min-w-0 truncate sm:contents">
+            {quadra?.descricao}
+          </span>
         </p>
       </div>
 
@@ -64,7 +70,19 @@ export function LinhaReserva({
         {money(reserva.valor)}
       </p>
 
-      {acao && <div className="order-4 col-span-2 sm:contents">{acao}</div>}
+      {(acao || futura) && (
+        <div className="order-4 col-span-2 flex flex-wrap items-center gap-2 sm:ml-auto">
+          {futura && (
+            <CompartilharResumoReserva
+              reserva={reserva}
+              quadra={quadra}
+              config={estado.configuracoes}
+            />
+          )}
+          {futura && <ComoChegar config={estado.configuracoes} />}
+          {acao}
+        </div>
+      )}
     </li>
   )
 }

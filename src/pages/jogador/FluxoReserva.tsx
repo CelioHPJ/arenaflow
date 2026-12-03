@@ -28,6 +28,8 @@ import {
   LegendaGrade,
 } from '@/components/organisms/GradeHorarios'
 import { SolicitarFixo } from '@/components/organisms/SolicitarFixo'
+import { CompartilharResumoReserva } from '@/components/molecules/CompartilharResumoReserva'
+import { ComoChegar } from '@/components/molecules/ComoChegar'
 import { mascaraTelefone, money, soDigitos } from '@/lib/format'
 import {
   hh,
@@ -193,6 +195,7 @@ export function FluxoReserva() {
       )
       return
     }
+    setReserva({ ...reserva, status: 'confirmada' })
     setEtapa('sucesso')
     toast.ok(
       'Reserva confirmada',
@@ -611,7 +614,7 @@ export function FluxoReserva() {
             className="size-12 text-ok"
           />
           <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
-            Pagamento recebido. É só chegar e jogar.
+            Reserva registrada na demonstração. É só combinar com a turma.
           </p>
         </div>
 
@@ -641,6 +644,20 @@ export function FluxoReserva() {
             </dd>
           </div>
         </dl>
+
+        {reserva && (
+          <div className="mt-5 flex flex-wrap gap-2">
+            <CompartilharResumoReserva
+              reserva={reserva}
+              quadra={quadra}
+              config={estado.configuracoes}
+            />
+            <ComoChegar config={estado.configuracoes} />
+            <p className="w-full text-[12px] leading-relaxed text-ink-3">
+              No WhatsApp, escolha o contato ou grupo e confirme o envio.
+            </p>
+          </div>
+        )}
 
         <p className="mt-4 flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-3">
           <CalendarDays aria-hidden className="mt-px size-4 shrink-0" />

@@ -1,14 +1,9 @@
 import { useId } from 'react'
-import {
-  ArrowDown,
-  Check,
-  AtSign,
-  MapPin,
-  MessageCircle,
-} from 'lucide-react'
+import { ArrowDown, Check, AtSign, MapPin, MessageCircle } from 'lucide-react'
 import type { ConfiguracoesArena } from '@/domain/tipos'
 import { cn } from '@/lib/cn'
 import { soDigitos } from '@/lib/format'
+import { ComoChegar } from '@/components/molecules/ComoChegar'
 
 export function ApresentacaoArena({
   config,
@@ -141,6 +136,7 @@ export function ApresentacaoArena({
               <span>{aparencia.endereco}</span>
             </span>
           )}
+          <ComoChegar config={config} previa={previa} />
           {config.telefone && (
             <a
               href={
