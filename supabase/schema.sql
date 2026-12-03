@@ -47,10 +47,10 @@ begin
 end $$;
 
 -- Marca de quando os dados de exemplo foram semeados. Eles são gerados em
--- relação a "hoje", então no dia seguinte o app semeia de novo.
+-- relação ao primeiro acesso. A restauração posterior é sempre manual.
 -- Também guarda a identidade compartilhada em `configuracoes` (JSON em texto)
 -- e uma versão pequena em `configuracoes_revisao` para verificar atualizações
--- sem baixar logo e capa a cada consulta. A semeadura diária preserva ambas.
+-- sem baixar logo e capa a cada consulta.
 create table if not exists public.meta (
   chave text primary key,
   valor text not null

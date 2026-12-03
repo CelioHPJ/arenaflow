@@ -114,8 +114,8 @@ export function SolicitarFixo({
             </div>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">
               {quadraPedido?.nome} · toda {DIAS_SEMANA[pedido.diaSemana]} às{' '}
-              {hh(pedido.hora)}. A arena responde em até um dia útil — você
-              recebe um aviso no WhatsApp.
+              {hh(pedido.hora)}. A arena avalia o pedido. Quando aprovado, seu
+              plano aparece no perfil.
             </p>
           </div>
         </div>
@@ -125,14 +125,23 @@ export function SolicitarFixo({
 
   /* ---- oferta ---- */
   async function enviar() {
-    setEnviando(true)
-    await solicitar({ quadraId: quadra.id, diaSemana, hora })
-    setEnviando(false)
-    setAberto(false)
-    toast.ok(
-      'Pedido enviado',
-      `A arena vai avaliar seu horário fixo de ${DIAS_SEMANA[diaSemana]} às ${hh(hora)}.`,
-    )
+    try {
+      setEnviando(true)
+      await solicitar({ quadraId: quadra.id, diaSemana, hora })
+      setEnviando(false)
+      setAberto(false)
+      toast.ok(
+        'Pedido enviado',
+        `A arena vai avaliar seu horário fixo de ${DIAS_SEMANA[diaSemana]} às ${hh(hora)}.`,
+      )
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -155,7 +164,9 @@ export function SolicitarFixo({
             </h2>
             <p className="mt-1 max-w-[56ch] text-[13.5px] leading-relaxed text-ink-2">
               Peça um horário fixo semanal na {quadra.nome} por{' '}
-              <span className="num font-semibold text-ink">{money(mensal)}</span>{' '}
+              <span className="num font-semibold text-ink">
+                {money(mensal)}
+              </span>{' '}
               por mês. O horário deixa de aparecer para os outros e você para de
               disputar a agenda toda semana.
             </p>
@@ -250,8 +261,7 @@ export function SolicitarFixo({
         <p className="mt-6 flex items-start gap-2 rounded-m bg-surface-2 p-3 text-[12.5px] leading-relaxed text-ink-2">
           <Clock3 aria-hidden className="mt-px size-4 shrink-0 text-ink-3" />
           Toda {DIAS_SEMANA[diaSemana]} às {hh(hora)}, a partir da aprovação. A
-          arena confere se o horário está livre antes de aceitar — se não
-          estiver, você recebe uma sugestão de outro.
+          arena confere a disponibilidade antes de aprovar.
         </p>
       </Modal>
     </>

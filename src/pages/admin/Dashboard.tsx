@@ -3,11 +3,8 @@ import { Link } from 'react-router-dom'
 import { CompartilharReserva } from '@/components/organisms/CompartilharReserva'
 import {
   ArrowRight,
-  Banknote,
   CalendarCheck,
   CircleCheckBig,
-  CreditCard,
-  QrCode,
   TriangleAlert,
   Users,
   Volleyball,
@@ -17,7 +14,11 @@ import { Avatar } from '@/components/atoms/Avatar'
 import { CabecalhoPagina } from '@/components/organisms/CabecalhoPagina'
 import { CardResumo } from '@/components/molecules/CardResumo'
 import { Pills } from '@/components/molecules/Pills'
-import { Donut, GraficoArea, GraficoBarras } from '@/components/organisms/Graficos'
+import {
+  Donut,
+  GraficoArea,
+  GraficoBarras,
+} from '@/components/organisms/Graficos'
 import { money } from '@/lib/format'
 import {
   DIAS_SEMANA,
@@ -57,25 +58,6 @@ const ROTULO_DETALHE: Record<Periodo, string> = {
   '90d': 'nos últimos 90 dias',
 }
 
-/**
- * Split ilustrativo: o sistema ainda não registra a forma de pagamento por
- * reserva, então a proporção é fixa e aplicada sobre o faturamento real.
- *
- * As três fatias usam marca, ciano e tinta neutra — a paleta do sistema, sem
- * inventar cor de série. Nenhum semântico (ok/aviso/atraso) entra aqui: eles
- * continuam reservados a estado, e a rosca de status logo abaixo os usa.
- */
-const FORMAS_PAGAMENTO = [
-  { rotulo: 'Pix', pct: 0.62, cor: 'var(--color-brand)', icone: QrCode },
-  {
-    rotulo: 'Cartão de crédito',
-    pct: 0.28,
-    cor: 'var(--color-accent)',
-    icone: CreditCard,
-  },
-  { rotulo: 'Dinheiro', pct: 0.1, cor: 'var(--color-ink-3)', icone: Banknote },
-]
-
 /** Rótulo curto do eixo Y: "R$ 480", "R$ 2,5 mil". */
 function eixoReais(v: number) {
   if (v >= 1000) {
@@ -86,7 +68,10 @@ function eixoReais(v: number) {
 
 /** Recebido por dia/semana: conta a data do pagamento (`criadaEm`), não a do
  *  jogo. No "hoje" os blocos seguem a hora da partida, que é o que o dono lê. */
-function bucketsFaturamento(periodo: Periodo, pagas: Reserva[]) {
+function bucketsFaturamento(
+  periodo: Periodo,
+  pagas: Pick<Reserva, 'criadaEm' | 'hora' | 'valor'>[],
+) {
   if (periodo === 'hoje') {
     const blocos: [number, number][] = [
       [7, 9],
@@ -96,12 +81,18 @@ function bucketsFaturamento(periodo: Periodo, pagas: Reserva[]) {
       [19, 21],
       [22, 23],
     ]
-    return blocos.map(([ini, fim]) => ({
+    const porHora = blocos.map(([ini, fim]) => ({
       label: hh(ini),
       valor: pagas
         .filter((r) => r.hora >= ini && r.hora <= fim)
         .reduce((t, r) => t + r.valor, 0),
     }))
+    const mensalidades = pagas
+      .filter((r) => r.hora === -1)
+      .reduce((total, r) => total + r.valor, 0)
+    return mensalidades
+      ? [...porHora, { label: 'Mensal.', valor: mensalidades }]
+      : porHora
   }
 
   if (periodo === 'semana') {
@@ -152,14 +143,33 @@ function useVisaoGeral(estado: Arena, periodo: Periodo) {
       (r) => r.origem !== 'mensalista' && r.status !== 'aguardando_pagamento',
     )
 
+    const faturasPagas = estado.mensalistas.flatMap((m) =>
+      m.faturas
+        .filter(
+          (f) =>
+            f.status === 'pago' &&
+            f.pagoEm &&
+            f.pagoEm >= inicioIso &&
+            f.pagoEm <= hojeIso,
+        )
+        .map((f) => ({ criadaEm: f.pagoEm!, hora: -1, valor: f.valor })),
+    )
+    const receitaReservas = pagas.reduce((total, r) => total + r.valor, 0)
+    const receitaMensalidades = faturasPagas.reduce(
+      (total, f) => total + f.valor,
+      0,
+    )
+
     const ativas = estado.quadras.filter((q) => q.ativa)
     const abre = ativas.length ? Math.min(...ativas.map((q) => q.abre)) : 7
     const fecha = ativas.length ? Math.max(...ativas.map((q) => q.fecha)) : 22
 
     return {
-      faturamento: pagas.reduce((t, r) => t + r.valor, 0),
+      faturamento: receitaReservas + receitaMensalidades,
+      receitaReservas,
+      receitaMensalidades,
       totalReservas: validasNoPeriodo.length,
-      grafico: bucketsFaturamento(periodo, pagas),
+      grafico: bucketsFaturamento(periodo, [...pagas, ...faturasPagas]),
       porQuadra: ativas.map((q) => ({
         label: q.nome,
         valor: validasNoPeriodo.filter((r) => r.quadraId === q.id).length,
@@ -182,7 +192,8 @@ function useVisaoGeral(estado: Arena, periodo: Periodo) {
         pendentes: todasNoPeriodo.filter(
           (r) => r.status === 'aguardando_pagamento',
         ).length,
-        canceladas: todasNoPeriodo.filter((r) => r.status === 'cancelada').length,
+        canceladas: todasNoPeriodo.filter((r) => r.status === 'cancelada')
+          .length,
       },
     }
   }, [estado, periodo])
@@ -201,6 +212,23 @@ export function Dashboard() {
   const pendentes = solicitacoesPendentes(estado)
   const atrasados = emAtraso(estado)
   const visao = useVisaoGeral(estado, periodo)
+  const receitas = [
+    {
+      rotulo: 'Reservas avulsas',
+      valor: visao.receitaReservas,
+      cor: 'var(--color-brand)',
+      icone: CalendarCheck,
+    },
+    {
+      rotulo: 'Mensalidades',
+      valor: visao.receitaMensalidades,
+      cor: 'var(--color-accent)',
+      icone: Users,
+    },
+  ].map((item) => ({
+    ...item,
+    pct: visao.faturamento ? item.valor / visao.faturamento : 0,
+  }))
 
   const hojeIso = iso(hoje())
   const agora = new Date().getHours()
@@ -239,9 +267,8 @@ export function Dashboard() {
         acao={<CompartilharReserva />}
         subtitulo={
           <>
-            {estabelecimento.nome} ·{' '}
-            {DIAS_SEMANA[deIso(hojeIso).getDay()]}, {deIso(hojeIso).getDate()} —
-            um resumo de como a arena está indo.
+            {estabelecimento.nome} · {DIAS_SEMANA[deIso(hojeIso).getDay()]},{' '}
+            {deIso(hojeIso).getDate()} — um resumo de como a arena está indo.
           </>
         }
       />
@@ -332,11 +359,10 @@ export function Dashboard() {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div>
             <h2 className="text-[15px] font-bold tracking-[-0.02em] text-ink">
-              Receita por forma de pagamento
+              Receita por origem
             </h2>
             <p className="mt-1 text-[12.5px] text-ink-3">
-              Estimativa de distribuição — o sistema ainda não registra a forma
-              de pagamento por reserva.
+              Reservas avulsas e mensalidades marcadas como pagas no período.
             </p>
           </div>
           <p className="text-right">
@@ -353,7 +379,7 @@ export function Dashboard() {
           aria-hidden
           className="mt-5 flex h-3 w-full gap-[3px] overflow-hidden rounded-full"
         >
-          {FORMAS_PAGAMENTO.map((f) => (
+          {receitas.map((f) => (
             <span
               key={f.rotulo}
               style={{ width: `${f.pct * 100}%`, background: f.cor }}
@@ -362,8 +388,8 @@ export function Dashboard() {
           ))}
         </div>
 
-        <ul className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-3">
-          {FORMAS_PAGAMENTO.map((f) => (
+        <ul className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          {receitas.map((f) => (
             <li key={f.rotulo} className="min-w-0 max-w-[280px]">
               <div className="flex items-center gap-2">
                 <span
@@ -384,7 +410,7 @@ export function Dashboard() {
                 </span>
               </div>
               <p className="num mt-1 pl-[26px] text-[16px] font-bold tracking-[-0.025em] text-ink">
-                {money(visao.faturamento * f.pct)}
+                {money(f.valor)}
               </p>
             </li>
           ))}
@@ -393,7 +419,10 @@ export function Dashboard() {
 
       {/* ---------- desempenho + ocupação ---------- */}
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] xl:items-start">
-        <Painel titulo="Desempenho de faturamento" nota={ROTULO_DETALHE[periodo]}>
+        <Painel
+          titulo="Desempenho de faturamento"
+          nota={ROTULO_DETALHE[periodo]}
+        >
           <GraficoArea
             dados={visao.grafico}
             formatar={money}
@@ -439,7 +468,10 @@ export function Dashboard() {
           />
         </Painel>
 
-        <Painel titulo="Mapa de horários de pico" nota="reservas por hora do dia">
+        <Painel
+          titulo="Mapa de horários de pico"
+          nota="reservas por hora do dia"
+        >
           <GraficoBarras
             dados={visao.porHora}
             formatar={(v) => `${v}`}
@@ -469,7 +501,10 @@ export function Dashboard() {
 
         {proximas.length === 0 ? (
           <p className="mt-5 flex items-center gap-2.5 text-[13.5px] text-ink-2">
-            <CircleCheckBig aria-hidden className="size-4 shrink-0 text-ok-ink" />
+            <CircleCheckBig
+              aria-hidden
+              className="size-4 shrink-0 text-ok-ink"
+            />
             Não há mais horários marcados para hoje.
           </p>
         ) : (
@@ -487,7 +522,10 @@ export function Dashboard() {
                   <span className="block truncate text-[11.5px] text-ink-3">
                     {quadraPorId(estado, r.quadraId)?.nome}
                     {r.origem === 'mensalista' && (
-                      <span className="font-semibold text-brand-ink"> · fixo</span>
+                      <span className="font-semibold text-brand-ink">
+                        {' '}
+                        · fixo
+                      </span>
                     )}
                   </span>
                 </span>

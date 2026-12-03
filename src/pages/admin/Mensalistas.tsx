@@ -18,12 +18,22 @@ import { EstadoVazio } from '@/components/molecules/EstadoVazio'
 import { Modal } from '@/components/molecules/Modal'
 import { Pills } from '@/components/molecules/Pills'
 import { money } from '@/lib/format'
-import { DIAS_SEMANA, hh, mesPorExtensoRef, rotuloDia, hoje, mesRef } from '@/domain/datas'
+import {
+  DIAS_SEMANA,
+  hh,
+  mesPorExtensoRef,
+  rotuloDia,
+  hoje,
+  mesRef,
+} from '@/domain/datas'
 import type { Mensalista, StatusFatura } from '@/domain/tipos'
 import { faturaDoMes, quadraPorId, useArena } from '@/store/arena'
 import { toast } from '@/store/toast'
 
-const SELOS: Record<StatusFatura | 'sem' | 'encerrado', { tom: Tom; rotulo: string }> = {
+const SELOS: Record<
+  StatusFatura | 'sem' | 'encerrado',
+  { tom: Tom; rotulo: string }
+> = {
   pago: { tom: 'ok', rotulo: 'Pago' },
   pendente: { tom: 'aviso', rotulo: 'Em aberto' },
   atrasado: { tom: 'atraso', rotulo: 'Atrasado' },
@@ -31,7 +41,10 @@ const SELOS: Record<StatusFatura | 'sem' | 'encerrado', { tom: Tom; rotulo: stri
   encerrado: { tom: 'neutro', rotulo: 'Encerrado' },
 }
 
-const CATEGORIA = { areia: 'Vôlei de areia', society: 'Futebol society' } as const
+const CATEGORIA = {
+  areia: 'Vôlei de areia',
+  society: 'Futebol society',
+} as const
 
 type Filtro = 'todos' | StatusFatura | 'encerrado'
 
@@ -87,16 +100,25 @@ export function Mensalistas() {
   }, [estado.mensalistas, filtro])
 
   async function confirmarEncerramento() {
-    if (!encerrando) return
-    setSalvando(true)
-    await encerrarPlano(encerrando.id)
-    setSalvando(false)
-    toast.info(
-      'Plano encerrado',
-      `Os horários de ${encerrando.jogadorNome} voltaram para a agenda.`,
-    )
-    setEncerrando(null)
-    setDetalhe(null)
+    try {
+      if (!encerrando) return
+      setSalvando(true)
+      await encerrarPlano(encerrando.id)
+      setSalvando(false)
+      toast.info(
+        'Plano encerrado',
+        `Os horários de ${encerrando.jogadorNome} voltaram para a agenda.`,
+      )
+      setEncerrando(null)
+      setDetalhe(null)
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setSalvando(false)
+    }
   }
 
   return (
@@ -133,7 +155,11 @@ export function Mensalistas() {
           icone={TriangleAlert}
           rotulo="Atrasados"
           valor={`${conta('atrasado')}`}
-          detalhe={conta('atrasado') > 0 ? 'precisam de cobrança' : 'nenhuma cobrança pendente'}
+          detalhe={
+            conta('atrasado') > 0
+              ? 'precisam de cobrança'
+              : 'nenhuma cobrança pendente'
+          }
           tomIcone={conta('atrasado') > 0 ? 'ruim' : 'neutro'}
           tomDetalhe={conta('atrasado') > 0 ? 'ruim' : 'bom'}
         />
@@ -148,10 +174,22 @@ export function Mensalistas() {
           valor={filtro}
           aoEscolher={setFiltro}
           opcoes={[
-            { valor: 'todos', rotulo: 'Todos', contador: estado.mensalistas.length },
+            {
+              valor: 'todos',
+              rotulo: 'Todos',
+              contador: estado.mensalistas.length,
+            },
             { valor: 'pago', rotulo: 'Pagos', contador: conta('pago') },
-            { valor: 'pendente', rotulo: 'Em aberto', contador: conta('pendente') },
-            { valor: 'atrasado', rotulo: 'Atrasados', contador: conta('atrasado') },
+            {
+              valor: 'pendente',
+              rotulo: 'Em aberto',
+              contador: conta('pendente'),
+            },
+            {
+              valor: 'atrasado',
+              rotulo: 'Atrasados',
+              contador: conta('atrasado'),
+            },
             {
               valor: 'encerrado',
               rotulo: 'Encerrados',
@@ -179,16 +217,21 @@ export function Mensalistas() {
       ) : (
         <ul className="mt-4 grid gap-px overflow-hidden rounded-l border border-hair bg-hair">
           <li className={`hidden bg-void px-5 py-3 ${COLUNAS}`}>
-            {['Jogador', 'Quadra', 'Horário fixo', 'Mensalidade', 'Situação', ''].map(
-              (c, i) => (
-                <span
-                  key={c || `vazio-${i}`}
-                  className="text-[11.5px] font-semibold text-ink-3"
-                >
-                  {c}
-                </span>
-              ),
-            )}
+            {[
+              'Jogador',
+              'Quadra',
+              'Horário fixo',
+              'Mensalidade',
+              'Situação',
+              '',
+            ].map((c, i) => (
+              <span
+                key={c || `vazio-${i}`}
+                className="text-[11.5px] font-semibold text-ink-3"
+              >
+                {c}
+              </span>
+            ))}
           </li>
 
           {listados.map((m) => {
@@ -322,7 +365,9 @@ export function Mensalistas() {
                     <span className="num text-[13.5px] font-semibold text-ink">
                       {money(f.valor)}
                     </span>
-                    <Badge tom={SELOS[f.status].tom}>{SELOS[f.status].rotulo}</Badge>
+                    <Badge tom={SELOS[f.status].tom}>
+                      {SELOS[f.status].rotulo}
+                    </Badge>
                   </li>
                 ))}
             </ul>

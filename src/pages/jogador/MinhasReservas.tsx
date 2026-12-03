@@ -1,25 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  CalendarPlus,
-  CalendarSync,
-  History,
-  Info,
-  Ticket,
-} from 'lucide-react'
+import { CalendarPlus, CalendarSync, History, Info, Ticket } from 'lucide-react'
 import { Badge, type Tom } from '@/components/atoms/Badge'
 import { Button } from '@/components/atoms/Button'
 import { Modal } from '@/components/molecules/Modal'
 import { EstadoVazio } from '@/components/molecules/EstadoVazio'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
-import {
-  DIAS_SEMANA,
-  deIso,
-  hh,
-  horasAte,
-  rotuloDia,
-} from '@/domain/datas'
+import { DIAS_SEMANA, deIso, hh, horasAte, rotuloDia } from '@/domain/datas'
 import type { Reserva, StatusPlano } from '@/domain/tipos'
 import {
   faturaDoMes,
@@ -69,15 +57,24 @@ export function MinhasReservas() {
     : 'encerrado'
 
   async function confirmarCancelamento() {
-    if (!paraCancelar) return
-    setCancelando(true)
-    await cancelar(paraCancelar.id)
-    setCancelando(false)
-    setParaCancelar(null)
-    toast.ok(
-      'Reserva cancelada',
-      'O horário voltou para a agenda e o valor será estornado.',
-    )
+    try {
+      if (!paraCancelar) return
+      setCancelando(true)
+      await cancelar(paraCancelar.id)
+      setCancelando(false)
+      setParaCancelar(null)
+      toast.ok(
+        'Reserva cancelada',
+        'O horário voltou para a agenda. Nenhum valor real foi movimentado.',
+      )
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setCancelando(false)
+    }
   }
 
   return (
@@ -87,8 +84,7 @@ export function MinhasReservas() {
           Minhas reservas
         </h1>
         <p className="mt-2 text-[14.5px] text-ink-2">
-          Cancelamento sem custo até {horasCancelamento} horas antes do
-          jogo.
+          Cancelamento sem custo até {horasCancelamento} horas antes do jogo.
         </p>
       </header>
 
@@ -132,8 +128,8 @@ export function MinhasReservas() {
                     ) : (
                       <>
                         {quadraPorId(estado, pedido!.quadraId)?.nome} · toda{' '}
-                        {DIAS_SEMANA[pedido!.diaSemana]} às {hh(pedido!.hora)}. A
-                        arena responde em até um dia útil.
+                        {DIAS_SEMANA[pedido!.diaSemana]} às {hh(pedido!.hora)}.
+                        A arena responde em até um dia útil.
                       </>
                     )}
                   </p>
@@ -152,7 +148,10 @@ export function MinhasReservas() {
 
             {plano && (
               <p className="flex items-start gap-2 border-t border-brand/25 px-5 py-3 text-[12.5px] leading-relaxed text-ink-2">
-                <Info aria-hidden className="mt-px size-4 shrink-0 text-ink-3" />
+                <Info
+                  aria-hidden
+                  className="mt-px size-4 shrink-0 text-ink-3"
+                />
                 {/* No celular o texto corre junto com o link; no desktop o
                     `contents` devolve a composição de antes. */}
                 <span className="sm:contents">
@@ -311,15 +310,16 @@ export function MinhasReservas() {
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 bg-bg px-4 py-3">
-                <dt className="text-[13px] text-ink-3">Estorno</dt>
+                <dt className="text-[13px] text-ink-3">Valor da reserva</dt>
                 <dd className="num text-[14px] font-semibold text-ok-ink">
                   {money(paraCancelar.valor)}
                 </dd>
               </div>
             </dl>
             <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">
-              Dentro do prazo de cancelamento, até {horasCancelamento} horas antes do jogo, o
-              valor é devolvido integralmente no PIX de origem.
+              Dentro do prazo de cancelamento, até {horasCancelamento} horas
+              antes do jogo, o cancelamento é permitido. Na demonstração, não há
+              cobrança nem estorno real.
             </p>
           </>
         )}

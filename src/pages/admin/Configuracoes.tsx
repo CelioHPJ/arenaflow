@@ -288,7 +288,7 @@ export function Configuracoes() {
         <Secao
           icone={Bell}
           titulo="Avisos"
-          descricao="O que chega no seu WhatsApp sem você precisar abrir o painel."
+          descricao="Preferências demonstrativas de WhatsApp. Esta versão não envia mensagens."
           rodape={
             <Button
               size="sm"

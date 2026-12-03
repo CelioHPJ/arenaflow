@@ -97,11 +97,12 @@ logo e capa só são baixados quando a revisão muda. Também verifica ao voltar
 para a página e ao recuperar a conexão. Nenhuma migração é necessária: usa as
 chaves `configuracoes` e `configuracoes_revisao` na tabela `meta` existente.
 
-Os dados de exemplo são gerados em relação a hoje e o banco é restaurado no
-primeiro acesso de cada dia. O menu **Demonstração** também permite restaurar
-os dados: essa ação afeta as coleções em todos os aparelhos e restaura as
+Os dados de exemplo são criados apenas em um banco novo e vazio. As mudanças
+ficam preservadas nos próximos dias. O menu **Demonstração** permite restaurar
+os dados manualmente: essa ação afeta as coleções em todos os aparelhos e restaura as
 configurações em todos os aparelhos. As ações de reserva têm uma espera curta para mostrar
-os estados de carregamento.
+os estados de carregamento. As ações aguardam a fila do banco antes de mostrar
+sucesso; falhas liberam nova tentativa e desfazem a alteração local quando possível.
 
 Leituras derivadas moram no mesmo arquivo como funções puras — `slotsDoDia`,
 `minhasReservas`, `meuPlano`, `metricas`, `podeCancelar`. Duas distinções
@@ -109,7 +110,9 @@ importam: `reservaAtiva` (interna) é o que ainda vai acontecer; `reservaVale` �
 tudo que não foi cancelado, e é o que conta para agenda e relatórios.
 
 O prazo de cancelamento começa em **3 horas** e pode ser alterado em
-Configurações. Nome, cidade, responsável e chave Pix salvos são usados nas
+Configurações. O faturamento soma reservas avulsas e faturas de mensalistas
+marcadas como pagas, pela data do pagamento. A receita por origem usa esses
+valores, sem proporções fictícias de cartão ou dinheiro. Nome, cidade, responsável e chave Pix salvos são usados nas
 telas da demonstração e no código copia e cola. O QR é ilustrativo. Salvar
 preferências de avisos não dispara mensagens reais.
 
@@ -172,6 +175,11 @@ pelos testes foram removidos e a identidade original foi preservada. Isso
 valida a persistência e a interface da demonstração; pagamentos e autenticação
 continuam simulados. A rede Wi-Fi específica de um aparelho precisa ser
 verificada nesse aparelho.
+
+A revisão seguinte também verificou a rejeição de uma gravação com nova
+tentativa, o aumento exato do faturamento após pagar uma mensalidade e a
+preservação das quadras ao abrir a página com a data do dia seguinte. A
+restauração da demonstração passou a ser exclusivamente manual.
 
 Editar o preço de uma quadra preserva os valores das reservas e planos já
 combinados. Mudanças de expediente são impedidas se excluírem horários de

@@ -43,7 +43,9 @@ type Filtro = 'todas' | StatusSolicitacao
 /** O horário pedido está mesmo livre na próxima ocorrência? */
 function conflito(estado: Arena, s: Solicitacao): Slot | null {
   const data = iso(proximoDiaSemana(hoje(), s.diaSemana))
-  const slot = slotsDoDia(estado, s.quadraId, data).find((x) => x.hora === s.hora)
+  const slot = slotsDoDia(estado, s.quadraId, data).find(
+    (x) => x.hora === s.hora,
+  )
   if (!slot) return null
   return slot.estado === 'livre' || slot.estado === 'passou' ? null : slot
 }
@@ -92,28 +94,46 @@ export function Solicitacoes() {
   }, [estado.solicitacoes, filtro])
 
   async function confirmarAprovacao() {
-    if (!aprovando) return
-    setSalvando(true)
-    await aprovar(aprovando.id)
-    setSalvando(false)
-    toast.ok(
-      'Mensalista aprovado',
-      `${aprovando.jogadorNome} agora tem ${DIAS_SEMANA[aprovando.diaSemana]} às ${hh(aprovando.hora)} reservado.`,
-    )
-    setAprovando(null)
+    try {
+      if (!aprovando) return
+      setSalvando(true)
+      await aprovar(aprovando.id)
+      setSalvando(false)
+      toast.ok(
+        'Mensalista aprovado',
+        `${aprovando.jogadorNome} agora tem ${DIAS_SEMANA[aprovando.diaSemana]} às ${hh(aprovando.hora)} reservado.`,
+      )
+      setAprovando(null)
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setSalvando(false)
+    }
   }
 
   async function confirmarRecusa() {
-    if (!recusando) return
-    setSalvando(true)
-    await recusar(recusando.id, motivo)
-    setSalvando(false)
-    toast.info(
-      'Solicitação recusada',
-      `${recusando.jogadorNome} será avisado pelo WhatsApp.`,
-    )
-    setRecusando(null)
-    setMotivo('')
+    try {
+      if (!recusando) return
+      setSalvando(true)
+      await recusar(recusando.id, motivo)
+      setSalvando(false)
+      toast.info(
+        'Solicitação recusada',
+        'O pedido foi recusado na demonstração.',
+      )
+      setRecusando(null)
+      setMotivo('')
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setSalvando(false)
+    }
   }
 
   return (
@@ -136,7 +156,9 @@ export function Solicitacoes() {
                 ? 'nenhum conflito de horário'
                 : 'fila vazia'
           }
-          tomDetalhe={emConflito > 0 ? 'aviso' : pendentes.length > 0 ? 'bom' : 'neutro'}
+          tomDetalhe={
+            emConflito > 0 ? 'aviso' : pendentes.length > 0 ? 'bom' : 'neutro'
+          }
           tomIcone={pendentes.length > 0 ? 'aviso' : 'neutro'}
         />
         <CardResumo
@@ -170,14 +192,26 @@ export function Solicitacoes() {
           valor={filtro}
           aoEscolher={setFiltro}
           opcoes={[
-            { valor: 'todas', rotulo: 'Todas', contador: estado.solicitacoes.length },
+            {
+              valor: 'todas',
+              rotulo: 'Todas',
+              contador: estado.solicitacoes.length,
+            },
             {
               valor: 'pendente',
               rotulo: 'Aguardando',
               contador: contagem('pendente'),
             },
-            { valor: 'aprovada', rotulo: 'Aprovadas', contador: contagem('aprovada') },
-            { valor: 'recusada', rotulo: 'Recusadas', contador: contagem('recusada') },
+            {
+              valor: 'aprovada',
+              rotulo: 'Aprovadas',
+              contador: contagem('aprovada'),
+            },
+            {
+              valor: 'recusada',
+              rotulo: 'Recusadas',
+              contador: contagem('recusada'),
+            },
           ]}
         />
       </div>
@@ -206,7 +240,10 @@ export function Solicitacoes() {
             const choque = pendente ? conflito(estado, s) : null
 
             return (
-              <li key={s.id} className="rounded-l border border-hair bg-surface p-4 sm:p-5">
+              <li
+                key={s.id}
+                className="rounded-l border border-hair bg-surface p-4 sm:p-5"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-4">
                   <div className="flex min-w-0 items-center gap-3.5">
                     <Avatar nome={s.jogadorNome} tamanho="lg" />
@@ -237,7 +274,13 @@ export function Solicitacoes() {
                         </Button>
                         <Button
                           size="sm"
-                          icon={<Check aria-hidden strokeWidth={2.2} className="size-4" />}
+                          icon={
+                            <Check
+                              aria-hidden
+                              strokeWidth={2.2}
+                              className="size-4"
+                            />
+                          }
                           onClick={() => setAprovando(s)}
                         >
                           Aprovar
@@ -258,7 +301,9 @@ export function Solicitacoes() {
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-[11.5px] font-semibold text-ink-3">Quadra</dt>
+                    <dt className="text-[11.5px] font-semibold text-ink-3">
+                      Quadra
+                    </dt>
                     <dd className="mt-1 truncate text-[13.5px] font-semibold text-ink">
                       {quadra?.nome ?? '—'}
                     </dd>
@@ -335,7 +380,9 @@ export function Solicitacoes() {
                 <p className="truncate text-[16px] font-bold tracking-[-0.025em] text-ink">
                   {aprovando.jogadorNome}
                 </p>
-                <p className="num text-[12.5px] text-ink-3">{aprovando.telefone}</p>
+                <p className="num text-[12.5px] text-ink-3">
+                  {aprovando.telefone}
+                </p>
               </div>
             </div>
 
@@ -396,7 +443,11 @@ export function Solicitacoes() {
             >
               Voltar
             </Button>
-            <Button variant="danger" loading={salvando} onClick={confirmarRecusa}>
+            <Button
+              variant="danger"
+              loading={salvando}
+              onClick={confirmarRecusa}
+            >
               {salvando ? 'Recusando…' : 'Recusar pedido'}
             </Button>
           </>

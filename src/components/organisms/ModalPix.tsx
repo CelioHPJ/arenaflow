@@ -30,7 +30,7 @@ export function ModalPix({
   valor,
   referencia,
   rotuloBotao = 'Já paguei',
-  nota = 'O horário fica reservado no seu nome enquanto o pagamento é confirmado.',
+  nota = 'Ao confirmar a simulação, o horário fica reservado no seu nome.',
 }: Props) {
   const [copiado, setCopiado] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
@@ -57,7 +57,10 @@ export function ModalPix({
     try {
       await navigator.clipboard.writeText(codigo)
       setCopiado(true)
-      toast.ok('Código copiado', 'Cole no aplicativo do seu banco.')
+      toast.ok(
+        'Código demonstrativo copiado',
+        'Nenhuma transferência é necessária.',
+      )
       window.setTimeout(() => setCopiado(false), 2500)
     } catch {
       toast.warn(
@@ -120,8 +123,8 @@ export function ModalPix({
             {money(valor)}
           </p>
           <p className="mt-3 text-[13.5px] leading-relaxed text-ink-2">
-            Abra o app do banco, escolha <span className="text-ink">PIX</span> e
-            aponte para o código — ou use o copia e cola abaixo.
+            Use o botão <span className="text-ink">Já paguei</span> para simular
+            a confirmação. O QR e o código abaixo são demonstrativos.
           </p>
 
           <div className="mt-4 rounded-m border border-hair bg-bg p-3">

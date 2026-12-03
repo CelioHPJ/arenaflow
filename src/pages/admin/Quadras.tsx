@@ -66,19 +66,28 @@ export function Quadras() {
   }, [estado.quadras, filtro, ativas, pausadas])
 
   async function confirmar() {
-    if (!alvo) return
-    setSalvando(true)
-    const pausando = alvo.ativa
-    await alternar(alvo.id, motivo)
-    setSalvando(false)
-    toast.ok(
-      pausando ? 'Quadra pausada' : 'Quadra reativada',
-      pausando
-        ? `${alvo.nome} saiu da agenda pública.`
-        : `${alvo.nome} já pode receber reservas de novo.`,
-    )
-    setAlvo(null)
-    setMotivo('')
+    try {
+      if (!alvo) return
+      setSalvando(true)
+      const pausando = alvo.ativa
+      await alternar(alvo.id, motivo)
+      setSalvando(false)
+      toast.ok(
+        pausando ? 'Quadra pausada' : 'Quadra reativada',
+        pausando
+          ? `${alvo.nome} saiu da agenda pública.`
+          : `${alvo.nome} já pode receber reservas de novo.`,
+      )
+      setAlvo(null)
+      setMotivo('')
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setSalvando(false)
+    }
   }
 
   return (
@@ -86,7 +95,15 @@ export function Quadras() {
       <CabecalhoPagina
         titulo="Quadras"
         subtitulo="Cadastre suas quadras, ajuste os preços e defina os horários disponíveis para reserva."
-        acao={<Button size="sm" icon={<Plus aria-hidden className="size-4" />} onClick={() => setEdicao({})}>Nova quadra</Button>}
+        acao={
+          <Button
+            size="sm"
+            icon={<Plus aria-hidden className="size-4" />}
+            onClick={() => setEdicao({})}
+          >
+            Nova quadra
+          </Button>
+        }
       />
 
       <ul className="mt-7 grid gap-px overflow-hidden rounded-l border border-hair bg-hair sm:grid-cols-2 xl:grid-cols-4">
@@ -133,9 +150,17 @@ export function Quadras() {
           valor={filtro}
           aoEscolher={setFiltro}
           opcoes={[
-            { valor: 'todas', rotulo: 'Todas', contador: estado.quadras.length },
+            {
+              valor: 'todas',
+              rotulo: 'Todas',
+              contador: estado.quadras.length,
+            },
             { valor: 'ativas', rotulo: 'Ativas', contador: ativas.length },
-            { valor: 'pausadas', rotulo: 'Pausadas', contador: pausadas.length },
+            {
+              valor: 'pausadas',
+              rotulo: 'Pausadas',
+              contador: pausadas.length,
+            },
           ]}
         />
       </div>
@@ -189,7 +214,9 @@ export function Quadras() {
                       <span className="num block text-[16px] font-bold tracking-[-0.025em] text-ink">
                         {money(q.precoHora)}
                       </span>
-                      <span className="block text-[11px] text-ink-3">a hora</span>
+                      <span className="block text-[11px] text-ink-3">
+                        a hora
+                      </span>
                     </p>
                   </div>
                   {/* A descrição do mock já abre com a modalidade — repetir a
@@ -217,7 +244,13 @@ export function Quadras() {
                     />
                   </dl>
 
-                  <Button variant="line" size="sm" className="mt-5 w-full" icon={<Pencil aria-hidden className="size-4" />} onClick={() => setEdicao({ quadra: q })}>
+                  <Button
+                    variant="line"
+                    size="sm"
+                    className="mt-5 w-full"
+                    icon={<Pencil aria-hidden className="size-4" />}
+                    onClick={() => setEdicao({ quadra: q })}
+                  >
                     Editar quadra
                   </Button>
 
@@ -252,7 +285,9 @@ export function Quadras() {
         </ul>
       )}
 
-      {edicao && <EditarQuadra quadra={edicao.quadra} aoFechar={() => setEdicao(null)} />}
+      {edicao && (
+        <EditarQuadra quadra={edicao.quadra} aoFechar={() => setEdicao(null)} />
+      )}
 
       <Modal
         aberto={!!alvo}

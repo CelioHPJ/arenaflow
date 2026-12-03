@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { DIAS_SEMANA, hh, hoje, iso, rotuloDia } from '@/domain/datas'
 import type { Reserva, Solicitacao } from '@/domain/tipos'
 import { money } from '@/lib/format'
-import { useToast, toast } from '@/store/toast'
+import { useToast } from '@/store/toast'
 import { conectarConfiguracoes } from '@/store/configuracoesCompartilhadas'
 import {
   COLECOES,
@@ -125,11 +125,9 @@ async function carregar() {
     ouvirRealtime()
   }
 
-  /* Os dados de exemplo são gerados em relação a hoje: no primeiro acesso do
-     dia o banco é semeado de novo — o `subscribe` apaga e regrava o que for
-     preciso, como faz o "Restaurar dados de exemplo". */
+  // Semeia somente um banco novo e vazio. Restaurar depois é uma ação manual.
   const dia = iso(hoje())
-  if (meta.data?.valor !== dia) {
+  if (!meta.data && COLECOES.every((c) => dados[c].length === 0)) {
     const antes = falhas
     useArena.setState(DADOS_INICIAIS)
     await fila
@@ -201,16 +199,44 @@ function gravarDiferenca(atual: Arena, anterior: Arena) {
 
 function enfileirar(op: () => PromiseLike<{ error: unknown }>) {
   fila = fila.then(async () => {
-    const { error } = await op()
-    if (error) {
+    try {
+      const { error } = await op()
+      if (error) throw error
+    } catch (error) {
       falhas++
       console.error(error)
-      toast.danger(
-        'Não foi possível salvar',
-        'Confira a conexão e tente de novo.',
-      )
     }
   })
+}
+
+/** Mantém o mecanismo da demo, mas só conclui a ação após a fila do banco. */
+export async function alterarEConfirmar(alterar: () => void) {
+  await conectar()
+  if (!colecoesProntas) throw new Error('Sem conexão com o banco.')
+  await fila
+  const antes = useArena.getState()
+  const inicio = falhas
+  alterar()
+  const depois = useArena.getState()
+  await fila
+  if (falhas === inicio) return
+
+  // Desfaz apenas os campos desta ação que ainda não receberam outra mudança.
+  const atual = useArena.getState()
+  const restaurar: Partial<Arena> = {}
+  for (const c of COLECOES) {
+    if (antes[c] !== depois[c] && atual[c] === depois[c])
+      Object.assign(restaurar, { [c]: antes[c] })
+  }
+  if (antes.usuario !== depois.usuario && atual.usuario === depois.usuario)
+    restaurar.usuario = antes.usuario
+  aplicandoRemoto = true
+  try {
+    useArena.setState(restaurar)
+  } finally {
+    aplicandoRemoto = false
+  }
+  throw new Error('Não foi possível salvar no banco. Tente novamente.')
 }
 
 function ouvirRealtime() {

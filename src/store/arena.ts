@@ -48,8 +48,7 @@ const adminDemonstracao = (config: ConfiguracoesArena): Usuario => ({
   telefone: config.telefone,
 })
 
-/** As ações respondem na hora e o `sincronia.ts` grava no Supabase por trás;
- *  a espera só existe para a tela mostrar o loading de cada ação. */
+/** As ações aguardam a gravação da demo; a espera mantém o loading visível. */
 const espera = (ms = 700) => new Promise((r) => setTimeout(r, ms))
 
 interface ArenaState {
@@ -150,6 +149,11 @@ export const DADOS_INICIAIS = {
 export type Colecao = keyof typeof DADOS_INICIAIS
 export const COLECOES = Object.keys(DADOS_INICIAIS) as Colecao[]
 
+async function salvar(mudanca: (s: ArenaState) => Partial<ArenaState>) {
+  const { alterarEConfirmar } = await import('@/store/sincronia')
+  await alterarEConfirmar(() => useArena.setState(mudanca))
+}
+
 export const useArena = create<ArenaState>()(
   persist(
     (set, get) => ({
@@ -202,7 +206,10 @@ export const useArena = create<ArenaState>()(
           email: '',
           papel: 'jogador',
         }
-        set((s) => ({ usuario: novo, clientes: [...s.clientes, novo] }))
+        await salvar((s) => ({
+          usuario: novo,
+          clientes: [...s.clientes, novo],
+        }))
         return { usuario: novo, novo: true }
       },
 
@@ -228,7 +235,7 @@ export const useArena = create<ArenaState>()(
 
       restaurarDemo: async () => {
         await get().salvarConfiguracoes(CONFIGURACOES_INICIAIS)
-        set(DADOS_INICIAIS)
+        await salvar(() => DADOS_INICIAIS)
       },
 
       /* ------------------------------------------------------------ jogador --- */
@@ -261,7 +268,7 @@ export const useArena = create<ArenaState>()(
           grade.find((x) => x.hora === reserva.hora + i),
         ).every((x) => x?.estado === 'livre')
         if (!livre) return false
-        set((s) => ({
+        await salvar((s) => ({
           reservas: [...s.reservas, { ...reserva, status: 'confirmada' }],
         }))
         return true
@@ -269,7 +276,7 @@ export const useArena = create<ArenaState>()(
 
       confirmarPagamento: async (reservaId) => {
         await espera(900)
-        set((s) => ({
+        await salvar((s) => ({
           reservas: s.reservas.map((r) =>
             r.id === reservaId ? { ...r, status: 'confirmada' } : r,
           ),
@@ -278,7 +285,7 @@ export const useArena = create<ArenaState>()(
 
       cancelarReserva: async (reservaId) => {
         await espera()
-        set((s) => ({
+        await salvar((s) => ({
           reservas: s.reservas.map((r) =>
             r.id === reservaId ? { ...r, status: 'cancelada' } : r,
           ),
@@ -300,12 +307,12 @@ export const useArena = create<ArenaState>()(
           criadaEm: iso(hoje()),
           status: 'pendente',
         }
-        set((s) => ({ solicitacoes: [nova, ...s.solicitacoes] }))
+        await salvar((s) => ({ solicitacoes: [nova, ...s.solicitacoes] }))
       },
 
       pagarFatura: async (mensalistaId, faturaId) => {
         await espera(900)
-        set((s) => ({
+        await salvar((s) => ({
           mensalistas: s.mensalistas.map((m) =>
             m.id !== mensalistaId
               ? m
@@ -324,7 +331,7 @@ export const useArena = create<ArenaState>()(
 
       cancelarPlano: async (mensalistaId) => {
         await espera()
-        encerrar(set, get, mensalistaId)
+        await encerrar(salvar, get, mensalistaId)
       },
 
       /* -------------------------------------------------------------- admin --- */
@@ -377,7 +384,7 @@ export const useArena = create<ArenaState>()(
           dia = somaDias(dia, 7)
         }
 
-        set((st) => ({
+        await salvar((st) => ({
           solicitacoes: st.solicitacoes.map((x) =>
             x.id === id ? { ...x, status: 'aprovada' } : x,
           ),
@@ -388,7 +395,7 @@ export const useArena = create<ArenaState>()(
 
       recusarSolicitacao: async (id, motivo) => {
         await espera()
-        set((s) => ({
+        await salvar((s) => ({
           solicitacoes: s.solicitacoes.map((x) =>
             x.id === id
               ? {
@@ -404,7 +411,7 @@ export const useArena = create<ArenaState>()(
       criarReservaManual: async ({ quadraId, data, hora, jogadorNome }) => {
         await espera()
         const quadra = get().quadras.find((q) => q.id === quadraId)!
-        set((s) => ({
+        await salvar((s) => ({
           reservas: [
             ...s.reservas,
             {
@@ -426,7 +433,7 @@ export const useArena = create<ArenaState>()(
 
       bloquearHorario: async ({ quadraId, data, hora, motivo }) => {
         await espera()
-        set((s) => ({
+        await salvar((s) => ({
           bloqueios: [
             ...s.bloqueios,
             {
@@ -442,12 +449,14 @@ export const useArena = create<ArenaState>()(
 
       liberarBloqueio: async (id) => {
         await espera(400)
-        set((s) => ({ bloqueios: s.bloqueios.filter((b) => b.id !== id) }))
+        await salvar((s) => ({
+          bloqueios: s.bloqueios.filter((b) => b.id !== id),
+        }))
       },
 
       encerrarPlano: async (mensalistaId) => {
         await espera()
-        encerrar(set, get, mensalistaId)
+        await encerrar(salvar, get, mensalistaId)
       },
 
       salvarConfiguracoes: async (dados) => {
@@ -516,7 +525,7 @@ export const useArena = create<ArenaState>()(
           ativa: existente?.ativa ?? true,
           motivoPausa: existente?.motivoPausa,
         }
-        set((st) => ({
+        await salvar((st) => ({
           quadras: existente
             ? st.quadras.map((q) => (q.id === quadra.id ? quadra : q))
             : [...st.quadras, quadra],
@@ -525,7 +534,7 @@ export const useArena = create<ArenaState>()(
 
       alternarQuadra: async (quadraId, motivo) => {
         await espera(450)
-        set((s) => ({
+        await salvar((s) => ({
           quadras: s.quadras.map((q) =>
             q.id !== quadraId
               ? q
@@ -568,15 +577,15 @@ export const useArena = create<ArenaState>()(
 )
 
 /** Encerra o plano e devolve os horários futuros à agenda. */
-function encerrar(
-  set: (fn: (s: ArenaState) => Partial<ArenaState>) => void,
+async function encerrar(
+  salvar: (fn: (s: ArenaState) => Partial<ArenaState>) => Promise<void>,
   get: () => ArenaState,
   mensalistaId: string,
 ) {
   const m = get().mensalistas.find((x) => x.id === mensalistaId)
   if (!m) return
   const de = iso(hoje())
-  set((s) => ({
+  await salvar((s) => ({
     mensalistas: s.mensalistas.map((x) =>
       x.id === mensalistaId ? { ...x, status: 'encerrado' } : x,
     ),

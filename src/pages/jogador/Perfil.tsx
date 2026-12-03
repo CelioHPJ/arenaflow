@@ -18,12 +18,7 @@ import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { DIAS_SEMANA, hh, mesPorExtensoRef } from '@/domain/datas'
 import type { StatusPlano } from '@/domain/tipos'
-import {
-  faturaDoMes,
-  meuPlano,
-  quadraPorId,
-  useArena,
-} from '@/store/arena'
+import { faturaDoMes, meuPlano, quadraPorId, useArena } from '@/store/arena'
 import { toast } from '@/store/toast'
 import { MenuDiscreto } from '@/components/molecules/MenuDiscreto'
 import { LinhaFatura } from '@/components/molecules/LinhaFatura'
@@ -81,21 +76,32 @@ export function Perfil() {
   }
 
   async function confirmarCancelamentoPlano() {
-    if (!plano) return
-    setCancelando(true)
-    await cancelarPlano(plano.id)
-    setCancelando(false)
-    setConfirmandoCancelamento(false)
-    toast.info(
-      'Plano encerrado',
-      'Seus horários fixos futuros voltaram para a agenda.',
-    )
+    try {
+      if (!plano) return
+      setCancelando(true)
+      await cancelarPlano(plano.id)
+      setCancelando(false)
+      setConfirmandoCancelamento(false)
+      toast.info(
+        'Plano encerrado',
+        'Seus horários fixos futuros voltaram para a agenda.',
+      )
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setCancelando(false)
+    }
   }
 
   return (
     <>
       <header>
-        <h1 className="display-sm text-[26px] text-ink sm:text-[30px]">Perfil</h1>
+        <h1 className="display-sm text-[26px] text-ink sm:text-[30px]">
+          Perfil
+        </h1>
         <p className="mt-2 text-[14.5px] text-ink-2">
           Seus dados e o seu plano na {estado.configuracoes.nome}.
         </p>
@@ -307,8 +313,8 @@ export function Perfil() {
               <span className="font-semibold text-ink">
                 {DIAS_SEMANA[plano.diaSemana]} às {hh(plano.hora)}
               </span>{' '}
-              na {quadraPlano?.nome} deixa de ser reservado a partir da próxima
-              semana, e qualquer pessoa poderá pegá-lo.
+              na {quadraPlano?.nome} deixa de ser reservado a partir de agora, e
+              qualquer pessoa poderá pegá-lo.
             </p>
             <p className="mt-4 text-[13px] leading-relaxed text-ink-3">
               As partidas já jogadas continuam no seu histórico. Para voltar a

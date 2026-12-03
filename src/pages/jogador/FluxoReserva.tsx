@@ -152,22 +152,33 @@ export function FluxoReserva() {
   }
 
   async function confirmarIdentificacao() {
-    const e = validarIdentificacao()
-    setErrosId(e)
-    if (Object.keys(e).length) return
+    try {
+      const e = validarIdentificacao()
+      setErrosId(e)
+      if (Object.keys(e).length) return
 
-    setIdentificando(true)
-    const { usuario: u, novo } = await identificar(nomeId, telId)
-    setIdentificando(false)
+      setIdentificando(true)
+      const { usuario: u, novo } = await identificar(nomeId, telId)
+      setIdentificando(false)
 
-    const primeiroNome = u.nome.split(' ')[0]
-    toast.ok(
-      novo ? `Prazer, ${primeiroNome}!` : `Boa te ver de novo, ${primeiroNome}!`,
-      novo
-        ? 'Sua conta foi criada na hora. Falta só confirmar o pagamento.'
-        : 'Reconhecemos seu WhatsApp. Falta só confirmar o pagamento.',
-    )
-    finalizarReserva()
+      const primeiroNome = u.nome.split(' ')[0]
+      toast.ok(
+        novo
+          ? `Prazer, ${primeiroNome}!`
+          : `Boa te ver de novo, ${primeiroNome}!`,
+        novo
+          ? 'Sua conta foi criada na hora. Falta só confirmar o pagamento.'
+          : 'Reconhecemos seu WhatsApp. Falta só confirmar o pagamento.',
+      )
+      finalizarReserva()
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setIdentificando(false)
+    }
   }
 
   async function pagar() {
@@ -366,39 +377,40 @@ export function FluxoReserva() {
                 gridTemplateColumns: `repeat(${duracaoMaxima(escolhido)}, minmax(0, 1fr))`,
               }}
             >
-              {Array.from({ length: duracaoMaxima(escolhido) }, (_, i) => i + 1).map(
-                (n) => {
-                  const ativo = n === duracao
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={ativo}
-                      aria-label={`${n === 1 ? '1 hora' : `${n} horas`}, ${money(quadra.precoHora * n)}`}
-                      onClick={() => setDuracao(n)}
+              {Array.from(
+                { length: duracaoMaxima(escolhido) },
+                (_, i) => i + 1,
+              ).map((n) => {
+                const ativo = n === duracao
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={ativo}
+                    aria-label={`${n === 1 ? '1 hora' : `${n} horas`}, ${money(quadra.precoHora * n)}`}
+                    onClick={() => setDuracao(n)}
+                    className={cn(
+                      'flex min-h-[54px] cursor-pointer flex-col items-center justify-center rounded-m border px-1 transition-colors duration-200 ease-out-quint',
+                      ativo
+                        ? 'border-brand/70 bg-brand-soft text-brand-ink'
+                        : 'border-hair bg-surface-2/60 text-ink-2 active:bg-white/6',
+                    )}
+                  >
+                    <span className="text-[13px] leading-none font-semibold whitespace-nowrap">
+                      {n === 1 ? '1 hora' : `${n} horas`}
+                    </span>
+                    <span
                       className={cn(
-                        'flex min-h-[54px] cursor-pointer flex-col items-center justify-center rounded-m border px-1 transition-colors duration-200 ease-out-quint',
-                        ativo
-                          ? 'border-brand/70 bg-brand-soft text-brand-ink'
-                          : 'border-hair bg-surface-2/60 text-ink-2 active:bg-white/6',
+                        'num mt-1.5 text-[11.5px] leading-none',
+                        ativo ? 'text-brand-ink/80' : 'text-ink-3',
                       )}
                     >
-                      <span className="text-[13px] leading-none font-semibold whitespace-nowrap">
-                        {n === 1 ? '1 hora' : `${n} horas`}
-                      </span>
-                      <span
-                        className={cn(
-                          'num mt-1.5 text-[11.5px] leading-none',
-                          ativo ? 'text-brand-ink/80' : 'text-ink-3',
-                        )}
-                      >
-                        {money(quadra.precoHora * n).replace(',00', '')}
-                      </span>
-                    </button>
-                  )
-                },
-              )}
+                      {money(quadra.precoHora * n).replace(',00', '')}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
             {/* Desktop: as pílulas de sempre, que cabem numa linha. */}
             <div className="hidden sm:contents">
@@ -421,7 +433,10 @@ export function FluxoReserva() {
 
         <dl className="grid gap-px overflow-hidden rounded-m border border-hair bg-hair">
           {[
-            { k: 'Quadra', v: `${quadra.nome} · ${quadra.descricao.split(' · ')[0]}` },
+            {
+              k: 'Quadra',
+              v: `${quadra.nome} · ${quadra.descricao.split(' · ')[0]}`,
+            },
             {
               k: 'Dia',
               v: `${rotuloDia(dia)}, ${DIAS_SEMANA[deIso(dia).getDay()]}`,
@@ -452,7 +467,8 @@ export function FluxoReserva() {
         </dl>
 
         <p className="mt-4 text-[12.5px] leading-relaxed text-ink-3">
-          Cancelamento sem custo até {estado.configuracoes.horasCancelamento} horas antes do jogo.
+          Cancelamento sem custo até {estado.configuracoes.horasCancelamento}{' '}
+          horas antes do jogo.
         </p>
       </Modal>
 
@@ -504,7 +520,9 @@ export function FluxoReserva() {
               )}
             />
             {errosId.nome && (
-              <p className="mt-2 text-[12.5px] text-danger-ink">{errosId.nome}</p>
+              <p className="mt-2 text-[12.5px] text-danger-ink">
+                {errosId.nome}
+              </p>
             )}
           </div>
 
@@ -600,7 +618,9 @@ export function FluxoReserva() {
         <dl className="mt-6 grid gap-px overflow-hidden rounded-m border border-hair bg-hair">
           <div className="flex items-center justify-between gap-4 bg-bg px-4 py-3">
             <dt className="text-[13px] text-ink-3">Quadra</dt>
-            <dd className="text-[14px] font-semibold text-ink">{quadra.nome}</dd>
+            <dd className="text-[14px] font-semibold text-ink">
+              {quadra.nome}
+            </dd>
           </div>
           <div className="flex items-center justify-between gap-4 bg-bg px-4 py-3">
             <dt className="text-[13px] text-ink-3">Quando</dt>
@@ -631,4 +651,3 @@ export function FluxoReserva() {
     </>
   )
 }
-

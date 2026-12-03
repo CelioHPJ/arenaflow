@@ -38,7 +38,11 @@ import type { Quadra, Reserva, StatusReserva } from '@/domain/tipos'
 import { quadraPorId, reservaVale, slotsDoDia, useArena } from '@/store/arena'
 import type { Arena } from '@/store/arena'
 import { toast } from '@/store/toast'
-import { CartaoHora, type Hora, type LinhaOcupacao } from '@/components/organisms/CartaoHora'
+import {
+  CartaoHora,
+  type Hora,
+  type LinhaOcupacao,
+} from '@/components/organisms/CartaoHora'
 import { EscolhaSlot } from '@/components/organisms/EscolhaSlot'
 
 /* ------------------------------------------------------------- vocabulário */
@@ -88,7 +92,13 @@ const codigo = (id: string) => `#${id.replace(/^rm?-/, '').toUpperCase()}`
 type ModalEstado =
   | { tipo: 'reservar'; quadraId: string; hora?: number }
   | { tipo: 'bloquear'; quadraId: string; hora?: number }
-  | { tipo: 'liberar'; bloqueioId: string; quadra: string; hora: number; motivo: string }
+  | {
+      tipo: 'liberar'
+      bloqueioId: string
+      quadra: string
+      hora: number
+      motivo: string
+    }
   | { tipo: 'cancelar'; reserva: Reserva }
   | null
 
@@ -157,7 +167,11 @@ export function Agenda() {
               motivo: slot.motivo,
             })
           else if (slot.estado === 'ocupado')
-            linhas.push({ quadra: g.quadra, estado: 'ocupado', quem: slot.quem })
+            linhas.push({
+              quadra: g.quadra,
+              estado: 'ocupado',
+              quem: slot.quem,
+            })
           else if (slot.estado === 'mensalista' || slot.estado === 'meu_fixo')
             linhas.push({
               quadra: g.quadra,
@@ -196,8 +210,10 @@ export function Agenda() {
         .sort((a, b) => a.hora - b.hora || a.id.localeCompare(b.id)),
     [estado.reservas, dia],
   )
-  const contagem = (s: StatusReserva) => doDia.filter((r) => r.status === s).length
-  const listadas = filtro === 'todas' ? doDia : doDia.filter((r) => r.status === filtro)
+  const contagem = (s: StatusReserva) =>
+    doDia.filter((r) => r.status === s).length
+  const listadas =
+    filtro === 'todas' ? doDia : doDia.filter((r) => r.status === filtro)
 
   const horasLivresDe = (quadraId: string) =>
     slotsDoDia(estado, quadraId, dia)
@@ -226,65 +242,119 @@ export function Agenda() {
   }
 
   async function salvarReserva() {
-    if (modal?.tipo !== 'reservar' || horaEscolhida === undefined) return
-    if (nome.trim().length < 3) {
-      setErro('Escreva o nome de quem vai jogar.')
-      return
+    try {
+      if (modal?.tipo !== 'reservar' || horaEscolhida === undefined) return
+      if (nome.trim().length < 3) {
+        setErro('Escreva o nome de quem vai jogar.')
+        return
+      }
+      const quadra = quadraPorId(estado, modal.quadraId)!
+      setSalvando(true)
+      await criarReservaManual({
+        quadraId: modal.quadraId,
+        data: dia,
+        hora: horaEscolhida,
+        jogadorNome: nome,
+      })
+      setSalvando(false)
+      toast.ok(
+        'Reserva criada',
+        `${quadra.nome}, ${rotuloDia(dia).toLowerCase()} às ${hh(horaEscolhida)} para ${nome.trim()}.`,
+      )
+      fechar()
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setSalvando(false)
     }
-    const quadra = quadraPorId(estado, modal.quadraId)!
-    setSalvando(true)
-    await criarReservaManual({
-      quadraId: modal.quadraId,
-      data: dia,
-      hora: horaEscolhida,
-      jogadorNome: nome,
-    })
-    setSalvando(false)
-    toast.ok(
-      'Reserva criada',
-      `${quadra.nome}, ${rotuloDia(dia).toLowerCase()} às ${hh(horaEscolhida)} para ${nome.trim()}.`,
-    )
-    fechar()
   }
 
   async function salvarBloqueio() {
-    if (modal?.tipo !== 'bloquear' || horaEscolhida === undefined) return
-    setSalvando(true)
-    await bloquearHorario({
-      quadraId: modal.quadraId,
-      data: dia,
-      hora: horaEscolhida,
-      motivo,
-    })
-    setSalvando(false)
-    toast.ok('Horário bloqueado', 'Ele some da agenda pública até você liberar.')
-    fechar()
+    try {
+      if (modal?.tipo !== 'bloquear' || horaEscolhida === undefined) return
+      setSalvando(true)
+      await bloquearHorario({
+        quadraId: modal.quadraId,
+        data: dia,
+        hora: horaEscolhida,
+        motivo,
+      })
+      setSalvando(false)
+      toast.ok(
+        'Horário bloqueado',
+        'Ele some da agenda pública até você liberar.',
+      )
+      fechar()
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setSalvando(false)
+    }
   }
 
   async function soltar() {
-    if (modal?.tipo !== 'liberar') return
-    setSalvando(true)
-    await liberarBloqueio(modal.bloqueioId)
-    setSalvando(false)
-    toast.ok('Horário liberado', 'Já pode ser reservado pelos jogadores.')
-    fechar()
+    try {
+      if (modal?.tipo !== 'liberar') return
+      setSalvando(true)
+      await liberarBloqueio(modal.bloqueioId)
+      setSalvando(false)
+      toast.ok('Horário liberado', 'Já pode ser reservado pelos jogadores.')
+      fechar()
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setSalvando(false)
+    }
   }
 
   async function confirmar(r: Reserva) {
-    setConfirmandoId(r.id)
-    await confirmarPagamento(r.id)
-    setConfirmandoId(undefined)
-    toast.ok('Pagamento confirmado', `A reserva de ${r.jogadorNome} está fechada.`)
+    try {
+      setConfirmandoId(r.id)
+      await confirmarPagamento(r.id)
+      setConfirmandoId(undefined)
+      toast.ok(
+        'Pagamento confirmado',
+        `A reserva de ${r.jogadorNome} está fechada.`,
+      )
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setConfirmandoId(undefined)
+    }
   }
 
   async function cancelar() {
-    if (modal?.tipo !== 'cancelar') return
-    const r = modal.reserva
-    setSalvando(true)
-    await cancelarReserva(r.id)
-    setSalvando(false)
-    toast.info('Reserva cancelada', `O horário de ${r.jogadorNome} voltou para a agenda.`)
-    fechar()
+    try {
+      if (modal?.tipo !== 'cancelar') return
+      const r = modal.reserva
+      setSalvando(true)
+      await cancelarReserva(r.id)
+      setSalvando(false)
+      toast.info(
+        'Reserva cancelada',
+        `O horário de ${r.jogadorNome} voltou para a agenda.`,
+      )
+      fechar()
+    } catch {
+      toast.danger(
+        'Não foi possível salvar',
+        'Confira a conexão e tente novamente.',
+      )
+    } finally {
+      setSalvando(false)
+    }
   }
 
   const ehHoje = dia === dias[0]
@@ -312,7 +382,9 @@ export function Agenda() {
           rotulo="Ocupados"
           valor={`${ocupadosTotal}`}
           detalhe={
-            fixosTotal > 0 ? `${fixosTotal} de horário fixo` : 'nenhum mensalista'
+            fixosTotal > 0
+              ? `${fixosTotal} de horário fixo`
+              : 'nenhum mensalista'
           }
         />
         <CardResumo
@@ -442,7 +514,10 @@ export function Agenda() {
                 aoBloquear={abrirBloqueio}
                 aoLiberar={(hora, quadra, motivoTexto) => {
                   const b = estado.bloqueios.find(
-                    (x) => x.quadraId === quadra.id && x.data === dia && x.hora === hora,
+                    (x) =>
+                      x.quadraId === quadra.id &&
+                      x.data === dia &&
+                      x.hora === hora,
                   )
                   if (!b) return
                   setModal({
@@ -528,7 +603,10 @@ export function Agenda() {
                 'Status',
                 'Ações',
               ].map((c) => (
-                <span key={c} className="text-[11.5px] font-semibold text-ink-3">
+                <span
+                  key={c}
+                  className="text-[11.5px] font-semibold text-ink-3"
+                >
                   {c}
                 </span>
               ))}
@@ -584,8 +662,7 @@ export function Agenda() {
                   </div>
 
                   <span className="num mt-2 block text-[13px] text-ink-2 lg:mt-0">
-                    {r.duracao}h
-                    <span className="lg:hidden"> · duração</span>
+                    {r.duracao}h<span className="lg:hidden"> · duração</span>
                   </span>
 
                   <span className="num mt-2 block text-[14.5px] font-bold tracking-[-0.02em] text-ink lg:mt-0">
@@ -606,7 +683,11 @@ export function Agenda() {
                         onClick={() => confirmar(r)}
                         className="grid size-9 cursor-pointer place-items-center rounded-full border border-hair text-ok-ink transition-colors duration-200 hover:border-ok/60 hover:bg-ok-soft disabled:cursor-not-allowed disabled:opacity-45"
                       >
-                        <Check aria-hidden strokeWidth={2.2} className="size-4" />
+                        <Check
+                          aria-hidden
+                          strokeWidth={2.2}
+                          className="size-4"
+                        />
                       </button>
                     )}
                     {cancelavel && (
@@ -614,14 +695,19 @@ export function Agenda() {
                         type="button"
                         aria-label={`Cancelar reserva de ${r.jogadorNome}`}
                         title="Cancelar reserva"
-                        onClick={() => setModal({ tipo: 'cancelar', reserva: r })}
+                        onClick={() =>
+                          setModal({ tipo: 'cancelar', reserva: r })
+                        }
                         className="grid size-9 cursor-pointer place-items-center rounded-full border border-hair text-danger-ink transition-colors duration-200 hover:border-danger/60 hover:bg-danger-soft"
                       >
                         <X aria-hidden strokeWidth={2.2} className="size-4" />
                       </button>
                     )}
                     {!pendente && !cancelavel && (
-                      <span aria-hidden className="text-[13px] text-ink-3 lg:pr-3">
+                      <span
+                        aria-hidden
+                        className="text-[13px] text-ink-3 lg:pr-3"
+                      >
                         —
                       </span>
                     )}
@@ -759,7 +845,11 @@ export function Agenda() {
             </Button>
             <Button
               loading={salvando}
-              icon={salvando ? undefined : <LockOpen aria-hidden className="size-4" />}
+              icon={
+                salvando ? undefined : (
+                  <LockOpen aria-hidden className="size-4" />
+                )
+              }
               onClick={soltar}
             >
               {salvando ? 'Liberando…' : 'Liberar horário'}
@@ -803,8 +893,8 @@ export function Agenda() {
             <span className="num font-semibold text-ink">
               {hh(modal.reserva.hora)}
             </span>{' '}
-            de {rotuloDia(modal.reserva.data).toLowerCase()}. Avise a pessoa pelo
-            WhatsApp — o sistema não manda aviso sozinho.
+            de {rotuloDia(modal.reserva.data).toLowerCase()}. Avise a pessoa
+            pelo WhatsApp — o sistema não manda aviso sozinho.
           </p>
         )}
       </Modal>
