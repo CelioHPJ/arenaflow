@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
 import { Reveal } from '@/components/atoms/Reveal'
+import { PRECO_ESSENCIAL } from '@/data/landing'
 import { money, moneyShort } from '@/lib/format'
 import { ControleDeslizante } from '@/components/molecules/ControleDeslizante'
 
@@ -24,12 +25,11 @@ export function Calculadora() {
       <div className="relative mx-auto max-w-[1180px] px-5 sm:px-8 xl:max-w-[1400px] 2xl:max-w-[1600px]">
         <Reveal>
           <h2 className="display-sm max-w-[20ch] text-[clamp(1.6rem,4vw,2.5rem)] text-ink">
-            Quanto a sua quadra deixa de faturar por semana?
+            Quanto representam os horários vazios no seu mês?
           </h2>
           <p className="mt-4 max-w-[56ch] text-[16.5px] leading-relaxed text-ink-2">
-            Mexa nos três controles com os números da sua realidade. A conta é
-            simples e é a mesma que você já faz de cabeça — só que agora
-            aparecendo por inteiro.
+            Informe o preço da hora e os horários perdidos por semana. Veja o
+            valor mensal que eles representam e compare com o plano Essencial.
           </p>
         </Reveal>
 
@@ -73,32 +73,39 @@ export function Calculadora() {
 
             <div className="flex flex-col justify-center bg-surface p-7 sm:p-9">
               <p className="text-[13px] font-semibold text-ink-3">
-                Prejuízo mensal estimado
+                Receita potencial dos horários vazios
               </p>
               <p className="num mt-3 text-[clamp(2.1rem,6vw,3.25rem)] leading-none font-extrabold tracking-[-0.045em] text-accent">
                 {money(mensal)}
               </p>
               <p className="mt-4 max-w-[34ch] text-[14.5px] leading-relaxed text-ink-2">
-                São <span className="num font-semibold text-ink">{moneyShort(anual)}</span>{' '}
-                por ano em horas de quadra que existiram, mas não foram vendidas.
+                São{' '}
+                <span className="num font-semibold text-ink">
+                  {moneyShort(anual)}
+                </span>{' '}
+                por ano em receita potencial, se esses horários fossem vendidos.
               </p>
 
               <div className="mt-7 border-t border-hair pt-6">
                 <p className="text-[13.5px] leading-relaxed text-ink-2">
-                  O ArenaFlow custa{' '}
-                  <span className="num font-semibold text-ink">R$ 90</span> por
-                  mês. Recuperar{' '}
+                  A mensalidade do Essencial é{' '}
                   <span className="num font-semibold text-ink">
-                    {Math.max(1, Math.ceil(90 / preco))}
+                    {money(PRECO_ESSENCIAL)}
                   </span>{' '}
-                  {Math.max(1, Math.ceil(90 / preco)) === 1
+                  por mês. Em receita bruta,{' '}
+                  <span className="num font-semibold text-ink">
+                    {Math.max(1, Math.ceil(PRECO_ESSENCIAL / preco))}
+                  </span>{' '}
+                  {Math.max(1, Math.ceil(PRECO_ESSENCIAL / preco)) === 1
                     ? 'horário'
                     : 'horários'}{' '}
-                  no mês já paga a assinatura.
+                  equivalem à mensalidade do Essencial.
                 </p>
-                <a href="#contato" className="mt-6 inline-block">
-                  <Button iconRight={<ArrowRight aria-hidden className="size-4" />}>
-                    Quero parar de perder isso
+                <a href="#plano" className="mt-6 inline-block">
+                  <Button
+                    iconRight={<ArrowRight aria-hidden className="size-4" />}
+                  >
+                    Comparar os planos
                   </Button>
                 </a>
               </div>
@@ -107,9 +114,9 @@ export function Calculadora() {
         </Reveal>
 
         <p className="mt-5 max-w-[70ch] text-[12.5px] leading-relaxed text-ink-3">
-          Estimativa baseada nos valores que você informou, considerando 4,3
-          semanas por mês. Serve para dar ordem de grandeza, não para
-          fechar o caixa.
+          Estimativa de receita bruta com 4,345 semanas por mês. Não conte o
+          mesmo horário nos dois controles. Não considera custos nem garante a
+          ocupação dos horários.
         </p>
       </div>
     </section>

@@ -4,7 +4,7 @@ import { Button } from '@/components/atoms/Button'
 import { Reveal } from '@/components/atoms/Reveal'
 import { toast } from '@/store/toast'
 import { mascaraTelefone, soDigitos } from '@/lib/format'
-import { linkWhatsapp } from '@/data/landing'
+import { linkWhatsapp, planos, type PlanoId } from '@/data/landing'
 import { cn } from '@/lib/cn'
 
 interface Campos {
@@ -36,7 +36,10 @@ function Campo({
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-semibold text-ink-2">
+      <label
+        htmlFor={id}
+        className="block text-[13px] font-semibold text-ink-2"
+      >
         {rotulo}
       </label>
       <input
@@ -46,7 +49,7 @@ function Campo({
         {...props}
         className={cn(
           'mt-2 w-full rounded-m border bg-bg px-3.5 py-3 text-[15px] text-ink',
-          'placeholder:text-ink-3 transition-[border-color,box-shadow] duration-200',
+          'placeholder:text-ink-2 transition-[border-color,box-shadow] duration-200',
           'focus:border-brand-hi focus:outline-none focus:ring-3 focus:ring-brand/25',
           erro ? 'border-danger/70' : 'border-hair',
         )}
@@ -60,8 +63,18 @@ function Campo({
   )
 }
 
-export function Contato() {
-  const [campos, setCampos] = useState<Campos>({ nome: '', whatsapp: '', quadra: '' })
+export function Contato({
+  planoInteresse,
+  onMudarPlano,
+}: {
+  planoInteresse: PlanoId | ''
+  onMudarPlano: (plano: PlanoId | '') => void
+}) {
+  const [campos, setCampos] = useState<Campos>({
+    nome: '',
+    whatsapp: '',
+    quadra: '',
+  })
   const [erros, setErros] = useState<Erros>({})
   const [enviado, setEnviado] = useState<string | null>(null)
 
@@ -75,7 +88,10 @@ export function Contato() {
     const e = validar(campos)
     setErros(e)
     if (Object.keys(e).length) {
-      toast.warn('Faltou preencher', 'Confira os campos marcados e envie de novo.')
+      toast.warn(
+        'Faltou preencher',
+        'Confira os campos marcados e envie de novo.',
+      )
       return
     }
 
@@ -86,7 +102,8 @@ export function Contato() {
       `Olá! Quero agendar uma demonstração do ArenaFlow.\n\n` +
         `Nome: ${campos.nome.trim()}\n` +
         `WhatsApp: ${campos.whatsapp}\n` +
-        `Quadra: ${campos.quadra.trim()}`,
+        `Quadra: ${campos.quadra.trim()}\n` +
+        `Plano de interesse: ${planos.find((p) => p.id === planoInteresse)?.nome ?? 'Quero ajuda para escolher'}`,
     )
     window.open(link, '_blank', 'noopener,noreferrer')
     setEnviado(link)
@@ -95,7 +112,7 @@ export function Contato() {
   return (
     <section
       id="contato"
-      className="grain relative overflow-hidden faixa-noturna-aberta py-20 sm:py-28"
+      className="grain relative overflow-hidden faixa-noturna-aberta scroll-mt-20 py-20 sm:py-28"
     >
       <div
         aria-hidden
@@ -106,12 +123,12 @@ export function Contato() {
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
           <Reveal>
             <h2 className="display max-w-[14ch] text-[clamp(1.9rem,5.4vw,3.25rem)] text-ink">
-              Veja a sua própria quadra rodando.
+              Veja o ArenaFlow na rotina da sua arena.
             </h2>
             <p className="mt-5 max-w-[48ch] text-[16.5px] leading-relaxed text-ink-2">
-              A demonstração leva 20 minutos por videochamada. A gente cadastra
-              as suas quadras e os seus horários ao vivo — no fim, você já sai
-              com o link pronto para mandar no grupo.
+              Conheça a agenda, a experiência do jogador e as opções de
+              personalização em uma conversa. Conte como sua arena funciona e
+              veja como o ArenaFlow pode ajudar no dia a dia.
             </p>
 
             <div className="mt-9 border-t border-hair pt-7">
@@ -119,7 +136,9 @@ export function Contato() {
                 Prefere resolver agora?
               </p>
               <a
-                href={linkWhatsapp('Olá! Tenho uma quadra e quero conhecer o ArenaFlow.')}
+                href={linkWhatsapp(
+                  'Olá! Tenho uma quadra e quero conhecer o ArenaFlow.',
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-3 inline-block"
@@ -171,6 +190,7 @@ export function Contato() {
                     onClick={() => {
                       setEnviado(null)
                       setCampos({ nome: '', whatsapp: '', quadra: '' })
+                      onMudarPlano('')
                     }}
                   >
                     Enviar outro pedido
@@ -182,7 +202,7 @@ export function Contato() {
                     Agendar demonstração
                   </h3>
                   <p className="mt-2 text-[13.5px] text-ink-3">
-                    Três campos. Sem cadastro, sem cartão.
+                    Conte sobre sua arena. Sem cadastro, sem cartão.
                   </p>
 
                   <div className="mt-7 grid gap-5">
@@ -203,7 +223,9 @@ export function Contato() {
                       autoComplete="tel"
                       value={campos.whatsapp}
                       erro={erros.whatsapp}
-                      onChange={(e) => set('whatsapp')(mascaraTelefone(e.target.value))}
+                      onChange={(e) =>
+                        set('whatsapp')(mascaraTelefone(e.target.value))
+                      }
                     />
                     <Campo
                       id="quadra"
@@ -214,6 +236,29 @@ export function Contato() {
                       erro={erros.quadra}
                       onChange={(e) => set('quadra')(e.target.value)}
                     />
+                    <div>
+                      <label
+                        htmlFor="plano-interesse"
+                        className="block text-[13px] font-semibold text-ink-2"
+                      >
+                        Plano de interesse
+                      </label>
+                      <select
+                        id="plano-interesse"
+                        value={planoInteresse}
+                        onChange={(e) =>
+                          onMudarPlano(e.target.value as PlanoId | '')
+                        }
+                        className="mt-2 min-h-12 w-full rounded-m border border-hair bg-bg px-3.5 py-3 text-[15px] text-ink focus:border-brand-hi focus:outline-none focus:ring-3 focus:ring-brand/25"
+                      >
+                        <option value="">Quero ajuda para escolher</option>
+                        {planos.map((plano) => (
+                          <option key={plano.id} value={plano.id}>
+                            {plano.nome} — {plano.capacidade.toLowerCase()}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <Button
@@ -226,8 +271,8 @@ export function Contato() {
                     Quero a demonstração
                   </Button>
                   <p className="mt-4 text-center text-[12px] leading-relaxed text-ink-3">
-                    Usamos seus dados só para marcar a conversa. Nada de lista de
-                    disparo.
+                    Usamos seus dados só para marcar a conversa. Nada de lista
+                    de disparo.
                   </p>
                 </form>
               )}

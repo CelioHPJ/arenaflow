@@ -1,6 +1,6 @@
 import {
   CalendarClock,
-  QrCode,
+  Palette,
   CalendarSync,
   ChartNoAxesColumn,
   Wrench,
@@ -41,19 +41,19 @@ export const dores: Dor[] = [
     icon: NotebookPen,
     titulo: 'Duas reservas no mesmo horário',
     texto:
-      'O caderno da recepção e a conversa no seu celular nunca batem. Quando não batem, quem descobre é o time que chegou por último.',
+      'Uma reserva fica no caderno, outra na conversa. Sem uma agenda central, fica mais difícil saber qual horário está realmente livre.',
   },
   {
     icon: MessageSquareOff,
     titulo: 'Mensagem às 23h que ninguém responde',
     texto:
-      'O jogador quer fechar o sábado agora. Se você está dormindo, ele manda a mesma mensagem para a quadra do lado.',
+      'O jogador quer organizar a próxima partida, mas precisa esperar você responder para descobrir os horários disponíveis.',
   },
   {
     icon: CircleDollarSign,
-    titulo: 'Furou em cima da hora e não pagou nada',
+    titulo: 'Quem pagou? Quem ficou pendente?',
     texto:
-      'Sem pagamento antecipado, cancelar sai de graça para quem reservou. O prejuízo do horário vazio fica todo com você.',
+      'Procurar comprovantes e conferir mensalidades em conversas separadas toma o tempo que você poderia dedicar à arena.',
   },
 ]
 
@@ -71,22 +71,22 @@ export const recursos: Recurso[] = [
       'Sua quadra ganha um link próprio. O jogador vê o que está livre e fecha sozinho, de madrugada se quiser.',
   },
   {
-    icon: QrCode,
-    titulo: 'PIX antecipado',
+    icon: Palette,
+    titulo: 'Sua arena, sua identidade',
     texto:
-      'A reserva só entra na agenda depois do pagamento confirmado. Horário furado vira exceção, não rotina.',
+      'Personalize logo, cores e capa. A página do jogador e o painel do dono acompanham a identidade da sua arena.',
   },
   {
     icon: CalendarSync,
     titulo: 'Mensalistas sob controle',
     texto:
-      'Horário fixo toda semana, aprovado por você. O sistema cobra, avisa o atraso e mostra quem está em dia.',
+      'Organize os horários fixos da semana e acompanhe as mensalidades pagas, pendentes e atrasadas.',
   },
   {
     icon: ChartNoAxesColumn,
     titulo: 'Painel financeiro',
     texto:
-      'Faturamento do mês, taxa de ocupação e os horários que mais rendem — em uma tela, sem planilha.',
+      'Consulte os recebimentos, a ocupação e a origem da receita para acompanhar a operação da arena.',
   },
   {
     icon: Wrench,
@@ -111,30 +111,62 @@ export const passos: Passo[] = [
   {
     titulo: 'Você cadastra suas quadras',
     texto:
-      'Nome, tipo de esporte, preço da hora e horário de funcionamento. Leva uns quatro minutos por quadra.',
+      'Defina as modalidades, os preços e os horários. Complete a página com a identidade da sua arena.',
   },
   {
-    titulo: 'Manda o link no grupo',
+    titulo: 'Compartilhe o link da arena',
     texto:
       'O mesmo link vale para o grupo do WhatsApp, a bio do Instagram e o cartaz na entrada da quadra.',
   },
   {
-    titulo: 'O jogador escolhe e paga',
+    titulo: 'O jogador escolhe o horário',
     texto:
-      'Ele vê os horários livres, escolhe o dele e paga no PIX. Tudo pelo celular, sem instalar nada.',
+      'Quadra, dia e horário: o jogador faz a reserva pelo celular, sem instalar um aplicativo.',
   },
   {
-    titulo: 'A reserva já entra confirmada',
+    titulo: 'Você acompanha no painel',
     texto:
-      'Aparece na sua agenda com nome e telefone. Você só precisa abrir o portão na hora certa.',
+      'Confira as reservas na agenda. O jogador recebe a confirmação na tela e pode compartilhar o resumo com a turma.',
   },
 ]
 
-export const inclusos = [
-  'Reservas ilimitadas, sem taxa por agendamento',
-  'Pagamento no PIX antes do jogo',
-  'Gestão de mensalistas com cobrança mensal',
+export const PRECO_ESSENCIAL = 129
+export const PRECO_EXPANSAO = 199
+export type PlanoId = 'essencial' | 'expansao'
+
+export const recursosDosPlanos = [
+  'Agenda online e reservas ilimitadas',
+  'Logo, cores e capa da sua arena',
+  'Gestão de mensalistas e mensalidades',
   'Painel financeiro e taxa de ocupação',
-  'Até 3 quadras no plano inicial',
-  'Suporte por WhatsApp em horário comercial',
+  'Bloqueio de horários por quadra',
+]
+
+export const planos: {
+  id: PlanoId
+  nome: string
+  capacidade: string
+  preco: number
+  descricao: string
+  detalhe: string
+  acao: string
+}[] = [
+  {
+    id: 'essencial',
+    nome: 'Essencial',
+    capacidade: 'Até 3 quadras',
+    preco: PRECO_ESSENCIAL,
+    descricao: 'Para organizar as reservas e o dia a dia da sua arena.',
+    detalhe: 'Uma unidade com até três quadras no mesmo painel.',
+    acao: 'Conhecer o Essencial',
+  },
+  {
+    id: 'expansao',
+    nome: 'Expansão',
+    capacidade: 'De 4 a 8 quadras',
+    preco: PRECO_EXPANSAO,
+    descricao: 'Para espaços maiores, com mais quadras para administrar.',
+    detalhe: 'Uma unidade com quatro a oito quadras no mesmo painel.',
+    acao: 'Conversar sobre o Expansão',
+  },
 ]

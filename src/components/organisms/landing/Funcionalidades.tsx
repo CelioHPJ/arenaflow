@@ -5,7 +5,7 @@ export function Funcionalidades() {
   return (
     <section
       id="funcionalidades"
-      className="grain relative overflow-hidden faixa-noturna py-20 sm:py-28"
+      className="grain relative overflow-hidden faixa-noturna scroll-mt-20 py-20 sm:py-28"
     >
       <div
         aria-hidden
@@ -15,11 +15,11 @@ export function Funcionalidades() {
       <div className="relative mx-auto max-w-[1180px] px-5 sm:px-8 xl:max-w-[1400px] 2xl:max-w-[1600px]">
         <Reveal>
           <h2 className="display-sm max-w-[20ch] text-[clamp(1.6rem,4vw,2.5rem)] text-ink">
-            A recepção inteira cabe no bolso do jogador.
+            O que você precisa para cuidar da sua arena.
           </h2>
           <p className="mt-4 max-w-[58ch] text-[16.5px] leading-relaxed text-ink-2">
-            Tudo que você faz hoje na mão — anotar, confirmar, cobrar, lembrar —
-            acontece sozinho enquanto a quadra está em uso.
+            Do horário avulso ao plano mensal, acompanhe a operação em um painel
+            e ofereça ao jogador uma página com a sua marca.
           </p>
         </Reveal>
 

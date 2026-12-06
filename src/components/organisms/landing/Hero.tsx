@@ -1,96 +1,86 @@
 import { ArrowRight, Play } from 'lucide-react'
-import { Button } from '@/components/atoms/Button'
-import { HeroVitrine } from '@/components/organisms/landing/HeroVitrine'
 import { fotos, img } from '@/data/landing'
+import { HeroVitrine } from '@/components/organisms/landing/HeroVitrine'
 
-const numeros = [
-  { valor: '+38%', rotulo: 'de ocupação em três meses' },
-  { valor: 'R$ 0', rotulo: 'de taxa por reserva feita' },
-  { valor: '4 min', rotulo: 'para pôr sua quadra no ar' },
+const destaques = [
+  { valor: '24 horas', rotulo: 'para consultar a agenda online' },
+  { valor: 'Sua marca', rotulo: 'na experiência de quem joga' },
+  { valor: 'Um painel', rotulo: 'para acompanhar a operação' },
 ]
 
 export function Hero() {
   return (
-    <section id="topo" className="grain relative overflow-hidden bg-void">
-      {/* fotografia: a rede sozinha na areia, no fim da tarde */}
-      <div aria-hidden className="absolute inset-0">
+    <section
+      id="topo"
+      className="relative overflow-hidden bg-gradient-to-b from-void to-bg"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-full opacity-35 lg:w-3/5"
+      >
         <img
-          src={img(fotos.hero, 1800)}
-          srcSet={`${img(fotos.hero, 900)} 900w, ${img(fotos.hero, 1400)} 1400w, ${img(fotos.hero, 2000)} 2000w`}
-          sizes="100vw"
+          src={img(fotos.jogo, 1400)}
           alt=""
-          fetchPriority="high"
           className="size-full object-cover"
         />
-        {/* Escurece o lado do texto; à direita a foto vira só atmosfera, com
-            contraste baixo, para o celular e o painel ficarem na frente. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-void from-30% via-void/88 to-void/55" />
-        <div className="absolute inset-0 bg-[radial-gradient(55%_65%_at_78%_55%,var(--color-void)_0%,transparent_100%)] opacity-60" />
-        <div className="absolute inset-0 bg-gradient-to-b from-void/60 via-transparent to-void to-92%" />
-        <div className="absolute inset-x-0 top-0 h-[520px] glow-brand animate-breathe opacity-40" />
-        {/* Termina no mesmo tom da seção seguinte: sem emenda visível. */}
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
+        <div className="absolute inset-0 bg-gradient-to-r from-void via-void/80 to-void/40" />
+        <div className="absolute inset-0 bg-gradient-to-b from-void/50 via-transparent to-bg" />
       </div>
-
-      <div className="relative mx-auto max-w-[1180px] px-5 pt-[112px] pb-16 sm:px-8 sm:pt-[128px] sm:pb-24 xl:max-w-[1400px] 2xl:max-w-[1600px]">
-        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-8 xl:gap-12">
+      <div className="relative mx-auto max-w-[1180px] px-5 pt-[112px] pb-14 sm:px-8 sm:pt-[132px] sm:pb-20 xl:max-w-[1400px] 2xl:max-w-[1600px]">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
           <div>
-            <p className="animate-rise text-[13.5px] font-semibold text-accent">
-              Para donos de quadra de areia e society
+            <p className="animate-rise flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+              <span aria-hidden className="h-px w-7 bg-accent" /> Gestão para
+              arenas de areia e society
             </p>
-
             <h1
-              className="display animate-rise mt-5 max-w-[17ch] text-[clamp(2.1rem,5.6vw,3.65rem)] text-ink 2xl:text-7xl"
+              className="display animate-rise mt-6 max-w-[17ch] text-[clamp(2.25rem,4.5vw,4rem)] leading-[1.08] text-ink"
               style={{ animationDelay: '70ms' }}
             >
-              Cada horário perdido no WhatsApp é dinheiro que não volta.
+              Cada reserva perdida no WhatsApp é dinheiro que não volta.
             </h1>
-
             <p
-              className="animate-rise mt-6 max-w-[52ch] text-[clamp(1rem,1.7vw,1.15rem)] leading-relaxed text-ink-2"
+              className="animate-rise mt-6 max-w-[47ch] text-[clamp(1rem,1.5vw,1.125rem)] leading-relaxed text-ink-2"
               style={{ animationDelay: '140ms' }}
             >
-              O ArenaFlow põe a agenda da sua quadra online. O jogador vê o que
-              está livre, escolhe o horário e paga no PIX — e a reserva já entra
-              confirmada, sem você responder nada.
+              Deixe o jogador escolher o horário pelo celular e acompanhe as
+              reservas em um só painel. Menos conversa para organizar, mais tempo
+              para cuidar da sua arena.
             </p>
-
             <div
-              className="animate-rise mt-9 flex flex-wrap items-center gap-3"
+              className="animate-rise mt-8 flex flex-wrap gap-3"
               style={{ animationDelay: '210ms' }}
             >
-              <a href="#contato">
-                <Button size="lg" iconRight={<ArrowRight aria-hidden className="size-4" />}>
-                  Agendar demonstração
-                </Button>
+              <a
+                href="#contato"
+                className="inline-flex min-h-12 items-center justify-center gap-3 rounded-s bg-ink px-5 py-3 text-sm font-semibold text-bg transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              >
+                Conhecer o ArenaFlow{' '}
+                <ArrowRight aria-hidden className="size-4" />
               </a>
-              <a href="#como-funciona">
-                <Button variant="line" size="lg" icon={<Play aria-hidden className="size-4" />}>
-                  Ver como funciona
-                </Button>
+              <a
+                href="#como-funciona"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-s border border-hair-2 px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              >
+                <Play aria-hidden className="size-4" /> Ver como funciona
               </a>
             </div>
-
             <dl
-              className="animate-rise mt-10 grid grid-cols-3 gap-x-4 gap-y-6 border-t border-hair pt-7 sm:flex sm:flex-wrap sm:gap-x-10"
+              className="animate-rise mt-9 grid grid-cols-3 gap-4 border-t border-hair pt-6"
               style={{ animationDelay: '280ms' }}
             >
-              {numeros.map((n) => (
-                <div key={n.rotulo}>
-                  <dt className="sr-only">{n.rotulo}</dt>
-                  <dd>
-                    <span className="num block text-[clamp(1.4rem,2.6vw,1.75rem)] font-extrabold tracking-[-0.04em] text-ink">
-                      {n.valor}
-                    </span>
-                    <span className="mt-1 block max-w-[22ch] text-[12.5px] font-medium text-ink-3">
-                      {n.rotulo}
-                    </span>
+              {destaques.map((item) => (
+                <div key={item.valor}>
+                  <dt className="text-[clamp(.95rem,1.8vw,1.15rem)] font-bold tracking-tight text-ink">
+                    {item.valor}
+                  </dt>
+                  <dd className="mt-1.5 max-w-[19ch] text-xs leading-relaxed text-ink-3">
+                    {item.rotulo}
                   </dd>
                 </div>
               ))}
             </dl>
           </div>
-
           <HeroVitrine />
         </div>
       </div>

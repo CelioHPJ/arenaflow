@@ -9,7 +9,7 @@ const colunas = [
     itens: [
       { label: 'Funcionalidades', href: '#funcionalidades' },
       { label: 'Como funciona', href: '#como-funciona' },
-      { label: 'Preço', href: '#contato' },
+      { label: 'Preço', href: '#plano' },
     ],
   },
   {
@@ -29,8 +29,9 @@ export function Footer() {
           <div>
             <Logo />
             <p className="mt-4 max-w-[34ch] text-[14px] leading-relaxed text-ink-2">
-              Agenda online e pagamento no PIX para quadras de vôlei de areia e
-              society. Feito para quem toca o negócio sozinho.
+              Reservas, mensalistas e gestão para arenas de areia e society.
+              Mais organização para quem cuida do espaço, mais facilidade para
+              quem vai jogar.
             </p>
           </div>
 
@@ -84,7 +85,10 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-hair pt-7 text-[12.5px] text-ink-3">
-          <span>© {new Date().getFullYear()} ArenaFlow. Todos os direitos reservados.</span>
+          <span>
+            © {new Date().getFullYear()} ArenaFlow. Todos os direitos
+            reservados.
+          </span>
         </div>
       </div>
     </footer>
